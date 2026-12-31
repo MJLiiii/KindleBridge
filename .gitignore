@@ -1,0 +1,5 @@
+build/
+node_modules/
+tests/.cache/
+__pycache__/
+.DS_Store

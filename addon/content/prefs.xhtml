@@ -1,0 +1,53 @@
+<vbox id="kindlebridge-pane-box" onload="KindleBridgePane.init()">
+	<html:div class="ks">
+		<html:section id="ks-takeover" hidden="hidden" class="ks-box">
+			<html:h2>Switch from the script to this plugin</html:h2>
+			<html:p id="ks-takeover-text"></html:p>
+			<html:p><html:button id="ks-takeover-button">Switch to the Plugin</html:button> <html:span id="ks-takeover-result" class="ks-note" role="status"></html:span></html:p>
+		</html:section>
+
+		<html:section class="ks-box">
+			<html:h2>Status</html:h2>
+			<html:p><html:label><html:input type="checkbox" id="ks-enabled" preference="extensions.zotero.kindlebridge.enabled"/> KindleBridge is on</html:label></html:p>
+			<html:p id="ks-status" role="status"></html:p>
+			<html:p><html:button id="ks-now">Sync Now</html:button> <html:button id="ks-many" hidden="hidden"></html:button></html:p>
+		</html:section>
+
+		<html:section class="ks-box">
+			<html:h2>Email</html:h2>
+			<html:div class="ks-grid">
+				<html:label for="ks-user">Your email address</html:label>
+				<html:input type="text" id="ks-user" preference="extensions.zotero.kindlebridge.smtpUser" placeholder="you@gmail.com"/>
+				<html:label for="ks-password">App password</html:label>
+				<html:div class="ks-row"><html:input type="password" id="ks-password"/> <html:button id="ks-save">Save</html:button></html:div>
+				<html:label for="ks-kindle">Your Kindle's email address</html:label>
+				<html:input type="text" id="ks-kindle" preference="extensions.zotero.kindlebridge.kindleEmail" placeholder="name@kindle.com"/>
+				<html:label for="ks-host" class="ks-server">Outgoing mail server</html:label>
+				<html:div class="ks-row ks-server"><html:input type="text" id="ks-host" preference="extensions.zotero.kindlebridge.smtpHost" placeholder="smtp.example.com"/> <html:label for="ks-port">Port</html:label> <html:input type="number" id="ks-port" preference="extensions.zotero.kindlebridge.smtpPort"/></html:div>
+			</html:div>
+			<html:p class="ks-note">An app password is a separate password for one app. Gmail, iCloud, Yahoo and Fastmail offer them. <html:a href="#" data-url="https://myaccount.google.com/apppasswords">Make one for Gmail</html:a></html:p>
+			<html:p class="ks-note">On Amazon, open Manage Your Content and Devices, then Preferences, then Personal Document Settings. Add your own email address to the approved list there. Your Kindle's address is on the same page.</html:p>
+			<html:p><html:button id="ks-test">Send Test Page</html:button> <html:span id="ks-test-result" class="ks-note" role="status"></html:span></html:p>
+		</html:section>
+
+		<html:section class="ks-box">
+			<html:h2>To the Kindle</html:h2>
+			<html:p><html:label for="ks-tag">Send papers with this tag</html:label> <html:input type="text" id="ks-tag" preference="extensions.zotero.kindlebridge.tag"/></html:p>
+			<html:p><html:label><html:input type="checkbox" id="ks-auto" preference="extensions.zotero.kindlebridge.automatic"/> Also send every paper I add from now on</html:label></html:p>
+			<html:p><html:label><html:input type="checkbox" id="ks-coll" preference="extensions.zotero.kindlebridge.collectionInTitle"/> Start the title with the paper's collection</html:label></html:p>
+			<html:p id="ks-results" class="ks-note"></html:p>
+		</html:section>
+
+		<html:section class="ks-box">
+			<html:h2>Back to Zotero</html:h2>
+			<html:p>On the Kindle, tap Share, choose your cloud drive, then tap Upload. The annotated copy appears under the paper.</html:p>
+			<html:p id="ks-folders" class="ks-note"></html:p>
+			<html:p><html:button id="ks-choose">Choose a Folder…</html:button> <html:button id="ks-forget" hidden="hidden">Stop Using Chosen Folder</html:button></html:p>
+		</html:section>
+
+		<html:section class="ks-box">
+			<html:h2>Recent activity</html:h2>
+			<html:ul id="ks-log"></html:ul>
+		</html:section>
+	</html:div>
+</vbox>

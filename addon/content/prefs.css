@@ -1,0 +1,16 @@
+.ks { display: flex; flex-direction: column; gap: 14px; max-width: 640px; line-height: 1.45; }
+.ks h2 { font-size: 1.1em; margin: 0 0 6px; }
+.ks p { margin: 6px 0; }
+.ks-box { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 6px; padding: 12px 14px; }
+.ks [hidden] { display: none; }
+#ks-takeover { border-color: AccentColor; }
+.ks-grid { display: grid; grid-template-columns: max-content 1fr; gap: 8px 12px; align-items: center; }
+.ks-row { display: flex; gap: 8px; align-items: center; }
+.ks-row input[type="text"], .ks-row input[type="password"] { flex: 1; min-width: 0; }
+.ks #ks-port { width: 6em; }
+.ks #ks-tag { width: 12em; }
+.ks-note { opacity: .75; }
+.ks button + .ks-note { margin-inline-start: 8px; }
+.ks ul { margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; }
+.ks li { padding: 3px 0; overflow-wrap: anywhere; user-select: text; }
+.ks time { opacity: .65; margin-inline-end: 8px; font-variant-numeric: tabular-nums; }

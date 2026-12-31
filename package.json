@@ -1,0 +1,14 @@
+{
+  "name": "kindlebridge",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "scripts/build.sh",
+    "lint": "eslint .",
+    "test": "python3 tests/run.py"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0"
+  }
+}

@@ -1,0 +1,15 @@
+pref("extensions.zotero.kindlebridge.enabled", false);
+pref("extensions.zotero.kindlebridge.tag", "kindle");
+pref("extensions.zotero.kindlebridge.automatic", false);
+pref("extensions.zotero.kindlebridge.collectionInTitle", true);
+pref("extensions.zotero.kindlebridge.kindleEmail", "");
+pref("extensions.zotero.kindlebridge.smtpUser", "");
+pref("extensions.zotero.kindlebridge.smtpHost", "");
+pref("extensions.zotero.kindlebridge.smtpPort", 465);
+pref("extensions.zotero.kindlebridge.password", "");
+pref("extensions.zotero.kindlebridge.folder", "");
+pref("extensions.zotero.kindlebridge.dailyLimit", 400);
+pref("extensions.zotero.kindlebridge.emailLimitMB", 18);
+pref("extensions.zotero.kindlebridge.waitSeconds", 120);
+pref("extensions.zotero.kindlebridge.everyMinutes", 5);
+pref("extensions.zotero.kindlebridge.askedTakeOver", false);

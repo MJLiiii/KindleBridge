@@ -1,0 +1,1 @@
+{"manifest_version":2,"name":"Test bridge","version":"1.0","applications":{"zotero":{"id":"bridge@test.invalid","update_url":"https://bridge.invalid/u.json","strict_min_version":"10.0","strict_max_version":"11.*"}}}

@@ -1,0 +1,14 @@
+name: Suggest an improvement
+description: An idea that would make KindleBridge more useful
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could KindleBridge help?
