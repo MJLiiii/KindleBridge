@@ -14,7 +14,7 @@ export default [
 			"no-unused-vars": ["error", { args: "none", caughtErrors: "none", varsIgnorePattern: "^(install|uninstall|startup|shutdown|onMainWindow(Load|Unload))$" }]
 		}
 	},
-	{ files: ["site/*.js"], languageOptions: { globals: names("document") } },
+	{ files: ["site/*.js"], languageOptions: { globals: names("CSS", "ResizeObserver", "document", "getComputedStyle", "matchMedia", "window") } },
 	{ files: ["scripts/*.mjs"], languageOptions: { globals: names("URL") } },
 	{
 		// The plugin's files share one scope and are loaded in the order that bootstrap.js gives.
