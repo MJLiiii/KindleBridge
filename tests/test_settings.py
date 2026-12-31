@@ -57,20 +57,7 @@ class SettingsTest(ZoteroTest):
         )
         self.assertEqual(len(self.names()), 21)
 
-    def test_c_take_over_button(self):
-        h = self.script()
-        json.dump({"sent": {}, "seen": {}}, open(h + "/state.json", "w"))
-        js(
-            "for(let k of ['password','smtpUser','kindleEmail','smtpHost']) K.pref(k,''); K.pref('enabled',false); Services.wm.getMostRecentWindow('zotero:pref')?.close(); await Zotero.Promise.delay(500)"
-        )
-        self.assertTrue(js(PANE + "await Zotero.Promise.delay(500); return !$('takeover').hidden"))
-        r = js(
-            PANE
-            + "$('takeover-button').click(); await wait(()=>/^(?!One)./.test($('takeover-result').textContent)); return [$('takeover-result').textContent,$('user').value,$('enabled').checked]"
-        )
-        self.assertEqual(r, ["Done. The script is off, and its 0 sent papers are known here.", "me@example.com", True])
-
-    def test_d_menus_and_uninstall(self):
+    def test_c_menus_and_uninstall(self):
         w = "let w=Zotero.getMainWindow(),d=w.document; let open=async m=>{m.dispatchEvent(new w.Event('popupshowing',{bubbles:true})); await Zotero.Promise.delay(300)};"
         x = self.paper(tag=None)
         t = js(

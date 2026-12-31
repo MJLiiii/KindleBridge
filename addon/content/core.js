@@ -174,13 +174,7 @@ KindleBridge = {
 		}, ["item-tag"], "kindlebridge");
 		this._every();
 		this._soon(20000);
-		let script = await this.scriptStatus();
-		if (script.history && !this.state.tookOver && !this.pref("askedTakeOver")) {
-			await Zotero.uiReadyPromise;
-			this.pref("askedTakeOver", true);
-			this.openSettings();
-		}
-		else if (fresh && this.missing()) {
+		if (fresh && this.missing()) {
 			await Zotero.uiReadyPromise;
 			this.openSettings();
 		}
@@ -268,11 +262,6 @@ KindleBridge = {
 		let failed = 0;
 		if (!this.pref("enabled")) {
 			if (asked) this.popup("KindleBridge is switched off. Switch it on in Settings > KindleBridge.");
-			return null;
-		}
-		if ((await this.scriptStatus()).on) {
-			let text = "The old sync script is still running, so the plugin does nothing yet. Open Settings > KindleBridge to switch over.";
-			asked ? this.popup(text) : this.notify(text);
 			return null;
 		}
 		for (let e of Object.values(this.state.sent)) {     // Zotero may have been closed mid-send

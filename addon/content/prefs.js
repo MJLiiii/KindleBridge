@@ -18,7 +18,6 @@ window.KindleBridgePane = {
 			sync.pref("folder", "");
 			this.showFolders();
 		});
-		$("takeover-button").addEventListener("click", () => this.takeOver());
 		for (let id of ["user", "enabled", "kindle", "tag"]) {
 			$(id).addEventListener("change", () => setTimeout(() => {
 				this.refresh();
@@ -32,7 +31,6 @@ window.KindleBridgePane = {
 			});
 		}
 		this.refresh();
-		this.showScript();
 		this.showFolders();
 	},
 
@@ -102,25 +100,6 @@ window.KindleBridgePane = {
 			if (this.$("password").value) await this.savePassword();
 			await this.sync.sendTest();
 			return "Sent. It should be on your Kindle in a few minutes. If not, check Amazon's approved list and your inbox.";
-		});
-	},
-
-	async showScript() {
-		let { on, history } = await this.sync.scriptStatus();
-		this.$("takeover").hidden = !on && (!history || !!this.sync.state?.tookOver);
-		this.$("takeover-text").textContent = on
-			? "The sync script is running on this Mac. Switching stops it and copies its settings, its app password and its list of sent papers, so nothing is sent twice."
-			: "The sync script was used on this computer. Switching copies its settings and its list of sent papers, so nothing is sent twice.";
-	},
-
-	takeOver() {
-		return this.busy(this.$("takeover-button"), this.$("takeover-result"), async () => {
-			let { papers, missing } = await this.sync.takeOver();
-			for (let [id, name] of [["user", "smtpUser"], ["kindle", "kindleEmail"], ["tag", "tag"]]) this.$(id).value = this.sync.pref(name);
-			for (let [id, name] of [["enabled", "enabled"], ["auto", "automatic"], ["coll", "collectionInTitle"]]) this.$(id).checked = this.sync.pref(name);
-			this.showFolders();
-			this.$("takeover-button").hidden = true;
-			return `Done. The script is off, and its ${papers} sent papers are known here.` + (missing ? ` Please add ${missing} below.` : "");
 		});
 	},
 

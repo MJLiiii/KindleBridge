@@ -1,9 +1,7 @@
 """Sending, bringing back, result tags, missing PDFs and duplicates."""
 
 import hashlib
-import json
 import os
-import random
 import shutil
 import time
 
@@ -358,43 +356,6 @@ class SyncTest(ZoteroTest):
         self.assertEqual(js("return K.popups.at(-1)"), "Sent to your Kindle.")
         js("await K.sync({asked:true,only:[Zotero.Items.getByLibraryAndKey(1,k)]})", k=x["k"])
         self.assertEqual(len(self.names()), 2)
-
-    def test_take_over(self):
-        x = self.paper("Sent by script", 1)
-        y = self.paper("New", 2)
-        h = self.script()
-        back = DRIVE + "/Kindle/a.pdf"
-        annotate(x["path"], back)
-        json.dump(
-            {
-                "sent": {
-                    x["k"]: {"name": "Old name zk%s.pdf" % x["k"], "when": "2026-12-30 23:00:00", "state": "emailed", "parent": x["p"]}
-                },
-                "seen": {},
-            },
-            open(h + "/state.json", "w"),
-        )
-        js("for(let k of ['password','smtpUser','kindleEmail','smtpHost']) K.pref(k,''); K.pref('enabled',false)")
-        js("K.pref('enabled',true)")
-        self.assertIsNone(self.sync())
-        self.assertEqual(self.names(), [])
-        js("K.pref('enabled',false)")
-        r = js("return await K.takeOver()")
-        self.assertEqual(r, {"papers": 1, "missing": ""})
-        self.assertEqual(open(h + "/calls").read(), "unschedule\n")
-        self.assertEqual(js("return K.state.sent[k].when>1.7e12", k=x["k"]), True)
-        self.assertEqual(self.sync(), 0, self.log())
-        self.assertEqual([y["k"] in n for n in self.names()], [True])
-        self.assertEqual(len(self.kids(x["p"])), 1)
-        self.assertEqual(smtp()["mails"][0]["to"], "<k@kindle.example>")
-
-    def test_take_over_needs_history(self):
-        h = self.script()
-        open(h + "/state.json", "w").write("x")
-        js("K.pref('enabled',false)")
-        self.assertIn("can't be read", js("try{await K.takeOver()}catch(e){return e.message}"))
-        self.assertFalse(js("return K.pref('enabled')"))
-        self.assertFalse(os.path.exists(h + "/calls"))
 
     def test_tag_shows_result_and_resends(self):
         x = self.paper()

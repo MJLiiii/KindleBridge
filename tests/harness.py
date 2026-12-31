@@ -103,7 +103,7 @@ def start(plugin=PLUGIN, plugin_id=PLUGIN_ID, fresh=True):
         with open(RUN + "/profile/user.js", "w") as f:
             f.writelines(f"user_pref({json.dumps(k)}, {json.dumps(v)});\n" for k, v in PREFS.items())
     env = {k: v for k, v in os.environ.items() if k.lower() not in ("http_proxy", "https_proxy")}
-    env.update(HOME=RUN + "/home", MOZ_DISABLE_CONTENT_SANDBOX="1", PATH=RUN + "/bin:" + env["PATH"])
+    env.update(HOME=RUN + "/home", MOZ_DISABLE_CONTENT_SANDBOX="1")
     command = [ZOTERO + "/zotero-bin", "-app", "app/application.ini", "-profile", RUN + "/profile", "-no-remote", "-debug-text"]
     with open(RUN + "/zotero.log", "a") as log:
         start.process = subprocess.Popen(command, cwd=ZOTERO, env=env, stdout=log, stderr=log, start_new_session=True)

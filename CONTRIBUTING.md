@@ -9,7 +9,7 @@
 | `addon/content/papers.js` | Which papers are meant: tags, missing PDFs, duplicates |
 | `addon/content/send.js`, `mail.js` | Sending, and the mail client |
 | `addon/content/receive.js` | Annotated copies from the cloud drive |
-| `addon/content/legacy.js` | Moving over from earlier versions |
+| `addon/content/legacy.js` | Moving over from the earlier name, Kindle Sync |
 | `addon/content/prefs.*` | The settings page |
 | `tests/` | Tests that drive a real Zotero |
 

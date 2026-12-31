@@ -1,16 +1,10 @@
 """A test case with an empty library, and helpers to fill it."""
 
-import json
 import os
 import shutil
-import time
 import unittest
 
 from harness import DRIVE, MAIL_TLS, RUN, js, mail_server, pdf, smtp, start, stop
-
-KEYCHAIN = """#!/bin/bash
-[ "$1 $3 $5" = "find-generic-password local.kindle-zotero me@example.com" ] && echo secretpass
-"""
 
 
 class ZoteroTest(unittest.TestCase):
@@ -20,10 +14,6 @@ class ZoteroTest(unittest.TestCase):
     def setUpClass(cls):
         start()
         cls.mail = mail_server()
-        os.makedirs(RUN + "/bin", exist_ok=True)
-        with open(RUN + "/bin/security", "w") as f:
-            f.write(KEYCHAIN)
-        os.chmod(RUN + "/bin/security", 0o755)
 
     @classmethod
     def tearDownClass(cls):
@@ -34,14 +24,12 @@ class ZoteroTest(unittest.TestCase):
     def setUp(self):
         smtp(mails=[], calls=0, auth=[], say=[], drop="", password="secretpass", size=35882577)
         shutil.rmtree(RUN + "/home/Library", ignore_errors=True)
-        shutil.rmtree(RUN + "/home/.kindle-zotero", ignore_errors=True)
         os.makedirs(DRIVE + "/Kindle")
         js(
-            """Zotero.isMac=true; K.keychainTool=RUN+'/bin/security'; let ids=await Zotero.DB.columnQueryAsync("SELECT itemID FROM items WHERE libraryID=1 AND itemID NOT IN (SELECT itemID FROM itemAttachments WHERE parentItemID IS NOT NULL) AND itemID NOT IN (SELECT itemID FROM itemNotes WHERE parentItemID IS NOT NULL) AND itemID NOT IN (SELECT itemID FROM itemAnnotations)"); await Zotero.Items.erase(ids); for(let c of Zotero.Collections.getByLibrary(1,true)) await c.eraseTx().catch(()=>{});
-        K.state={sent:{},seen:{},failed:{},told:{},noPDF:{},skipped:{},approved:{},log:[]}; K.asked=[]; K.answer=null; K._askReal??=K._ask; K._ask=t=>{K.asked.push(t); return K.answer}; K._words.clear(); K.waiting=0; for (let [k,v] of Object.entries({enabled:true,tag:"kindle",automatic:false,collectionInTitle:true,kindleEmail:"me@kindle.example",smtpUser:"me@example.com",smtpHost:"localhost",smtpPort:MAIL_TLS,folder:"",dailyLimit:400,emailLimitMB:18,waitSeconds:-60,askedTakeOver:true})) K.pref(k,v);
+            """Zotero.isMac=true; let ids=await Zotero.DB.columnQueryAsync("SELECT itemID FROM items WHERE libraryID=1 AND itemID NOT IN (SELECT itemID FROM itemAttachments WHERE parentItemID IS NOT NULL) AND itemID NOT IN (SELECT itemID FROM itemNotes WHERE parentItemID IS NOT NULL) AND itemID NOT IN (SELECT itemID FROM itemAnnotations)"); await Zotero.Items.erase(ids); for(let c of Zotero.Collections.getByLibrary(1,true)) await c.eraseTx().catch(()=>{});
+        K.state={sent:{},seen:{},failed:{},told:{},noPDF:{},skipped:{},approved:{},log:[]}; K.asked=[]; K.answer=null; K._askReal??=K._ask; K._ask=t=>{K.asked.push(t); return K.answer}; K._words.clear(); K.waiting=0; for (let [k,v] of Object.entries({enabled:true,tag:"kindle",automatic:false,collectionInTitle:true,kindleEmail:"me@kindle.example",smtpUser:"me@example.com",smtpHost:"localhost",smtpPort:MAIL_TLS,folder:"",dailyLimit:400,emailLimitMB:18,waitSeconds:-60})) K.pref(k,v);
         K.pref("password","secretpass"); K.popups=[]; K.popup=t=>K.popups.push(t); await K.save();""",
             MAIL_TLS=MAIL_TLS,
-            RUN=RUN,
         )
 
     def paper(self, title="Attention <i>Things</i>: Über alles", seed=1, tag="kindle", colls=[], parent=True, name=None):
@@ -85,28 +73,6 @@ class ZoteroTest(unittest.TestCase):
 
     def log(self):
         return " | ".join(x[1] for x in self.state()["log"])
-
-    def script(self, **c):
-        h = RUN + "/home/.kindle-zotero"
-        os.makedirs(h)
-        os.makedirs(RUN + "/home/Library/LaunchAgents")
-        open(RUN + "/home/Library/LaunchAgents/local.kindle-zotero.plist", "w").close()
-        json.dump(
-            {
-                "smtp_user": "me@example.com",
-                "kindle_email": "k@kindle.example",
-                "smtp_host": "localhost",
-                "smtp_port": MAIL_TLS,
-                "tag": "kindle",
-                "automatic": False,
-                **c,
-            },
-            open(h + "/config.json", "w"),
-        )
-        open(h + "/kz", "w").write(
-            '#!/bin/bash\necho "$@" >> "$HOME/.kindle-zotero/calls"\nrm "$HOME/Library/LaunchAgents/local.kindle-zotero.plist"\n'
-        )
-        return h
 
     def nopdf(self, doi="10.1000/x"):
         return {

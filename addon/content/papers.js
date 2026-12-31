@@ -72,7 +72,7 @@ KindleBridge.extend({
 
 	/**
 	 * A sent paper is settled once its tag shows the result. Until then its sending tag is the old one,
-	 * not a wish to send it again. This also covers papers sent by the script or by version 2.0.
+	 * not a wish to send it again. This also covers papers sent by Kindle Sync 2.0.
 	 */
 	async _settle(key) {
 		let entry = this.state.sent[key];

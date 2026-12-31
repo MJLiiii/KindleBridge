@@ -12,4 +12,3 @@ pref("extensions.zotero.kindlebridge.dailyLimit", 400);
 pref("extensions.zotero.kindlebridge.emailLimitMB", 18);
 pref("extensions.zotero.kindlebridge.waitSeconds", 120);
 pref("extensions.zotero.kindlebridge.everyMinutes", 5);
-pref("extensions.zotero.kindlebridge.askedTakeOver", false);

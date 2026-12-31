@@ -3,7 +3,6 @@
 .ks p { margin: 6px 0; }
 .ks-box { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 6px; padding: 12px 14px; }
 .ks [hidden] { display: none; }
-#ks-takeover { border-color: AccentColor; }
 .ks-grid { display: grid; grid-template-columns: max-content 1fr; gap: 8px 12px; align-items: center; }
 .ks-row { display: flex; gap: 8px; align-items: center; }
 .ks-row input[type="text"], .ks-row input[type="password"] { flex: 1; min-width: 0; }
