@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1100" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="g" x1=".1" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#0b3cc4"/><stop offset=".42" stop-color="#2272ee"/><stop offset=".72" stop-color="#6fb6ff"/><stop offset="1" stop-color="#ffd3c2"/></linearGradient>
+<radialGradient id="p"><stop offset="0" stop-color="#ff7fb0"/><stop offset=".45" stop-color="#ff8fba" stop-opacity=".7"/><stop offset="1" stop-color="#ff9cc4" stop-opacity="0"/></radialGradient>
+<radialGradient id="o"><stop offset="0" stop-color="#ffa35c"/><stop offset=".5" stop-color="#ffb070" stop-opacity=".65"/><stop offset="1" stop-color="#ffc08a" stop-opacity="0"/></radialGradient>
+<radialGradient id="y"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ffdc80" stop-opacity=".6"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient>
+<radialGradient id="c"><stop offset="0" stop-color="#63dcff"/><stop offset=".5" stop-color="#5ccfff" stop-opacity=".55"/><stop offset="1" stop-color="#5ccfff" stop-opacity="0"/></radialGradient>
+<linearGradient id="r1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#bfe9ff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+<linearGradient id="r2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6fa5" stop-opacity=".75"/><stop offset=".5" stop-color="#ffa078" stop-opacity=".6"/><stop offset="1" stop-color="#ffd98a" stop-opacity=".15"/></linearGradient>
+<linearGradient id="r3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".6" stop-color="#ff86b4" stop-opacity=".55"/><stop offset="1" stop-color="#ff7f9e" stop-opacity=".9"/></linearGradient>
+</defs>
+<path fill="url(#g)" d="M0 0h1600v1100H0z"/>
+<ellipse cx="1500" cy="640" rx="620" ry="470" fill="url(#p)"/>
+<ellipse cx="60" cy="900" rx="640" ry="380" fill="url(#p)"/>
+<ellipse cx="1050" cy="1080" rx="720" ry="360" fill="url(#o)"/>
+<ellipse cx="1620" cy="1040" rx="520" ry="380" fill="url(#y)"/>
+<ellipse cx="420" cy="1110" rx="480" ry="270" fill="url(#y)"/>
+<ellipse cx="700" cy="640" rx="620" ry="260" fill="url(#c)"/>
+<path fill="url(#r1)" d="M-20 620C320 400 640 520 900 640S1400 640 1620 330V560C1400 820 1130 800 860 760S330 640-20 860Z"/>
+<path fill="url(#r2)" d="M-20 760C260 640 520 760 800 880S1340 960 1620 780V900C1330 1060 1040 1030 760 980S240 880-20 1010Z"/>
+<path fill="url(#r3)" d="M300 1120C620 820 980 960 1220 830S1520 560 1620 430V640C1540 800 1400 920 1180 980S800 1010 620 1120Z"/>
+</svg>

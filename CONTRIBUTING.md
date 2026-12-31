@@ -10,6 +10,7 @@
 | `addon/content/receive.js` | Annotated copies from the cloud drive, and notes of their highlights |
 | `addon/content/prefs.*` | The settings page |
 | `tests/` | Tests that drive a real Zotero |
+| `site/` | The website, plain HTML and CSS |
 
 ## Build and test
 
@@ -36,6 +37,10 @@ To try a build by hand, use a [separate Zotero profile](https://www.zotero.org/s
 4. **Never send a password over a connection that isn't encrypted and verified**, and never write it to a log.
 
 A change to one of these needs a test.
+
+## Website
+
+`npm run site` puts the website together in `build/site`. To look at it, run `python3 -m http.server -d build/site` and open http://localhost:8000. A push to `main` that changes the website publishes it. When the plugin's features, limits or setup change, change `site/index.html` along with the README.
 
 ## Release
 
