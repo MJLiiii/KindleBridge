@@ -4,6 +4,7 @@
   "license": "MIT",
   "scripts": {
     "build": "scripts/build.sh",
+    "site": "scripts/site.sh",
     "lint": "eslint .",
     "test": "python3 tests/run.py"
   },

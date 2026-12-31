@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>KindleBridge: read your Zotero papers on your Kindle</title>
+<meta name="description" content="A free, open-source Zotero plugin. Send papers to your Kindle with a right-click, and get your annotated copies and highlights back in Zotero.">
+<link rel="canonical" href="https://mjliiii.github.io/KindleBridge/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="KindleBridge: read your Zotero papers on your Kindle">
+<meta property="og:description" content="Send papers with a right-click. Your highlights come back as a Zotero note.">
+<meta property="og:url" content="https://mjliiii.github.io/KindleBridge/">
+<meta property="og:image" content="https://mjliiii.github.io/KindleBridge/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffdd33">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="band top">
+	<a class="brand" href="#main"><img src="icon.svg" width="30" height="30" alt="">KindleBridge</a>
+	<nav aria-label="Main">
+		<a href="#how">How it works</a>
+		<a href="#setup">Set up</a>
+		<a href="#questions">Questions</a>
+		<a href="https://github.com/MJLiiii/KindleBridge">GitHub</a>
+	</nav>
+</header>
+
+<main id="main">
+<section class="band hero">
+	<div class="pitch">
+		<h1>Read your Zotero papers on your Kindle</h1>
+		<p class="lead">Send papers with a right-click. When you’re done reading, your annotated copy and the text you highlighted come back to Zotero.</p>
+		<p class="actions">
+			<a class="button" href="https://github.com/MJLiiii/KindleBridge/releases/latest">Download the plugin</a>
+			<a class="plain" href="#setup">See how to set it up</a>
+		</p>
+		<p class="small">Free and open source, in beta. For Zotero 10 and 11 on macOS, Windows and Linux.</p>
+	</div>
+
+	<div class="scene">
+		<div class="reader">
+			<div class="screen">
+				<p class="paper-title">Reading Away from the Desk</p>
+				<p class="paper-by">A. Sample</p>
+				<p class="paper-text" id="paper"><span data-c="y" data-on>A paper is easier to finish when the screen it is on does nothing else.</span> <span data-c="b">Marks made while reading are the first draft of an argument.</span> <span data-c="p" data-on>They are only useful if they end up next to the source.</span></p>
+				<p class="paper-head">1. The trip back</p>
+				<p class="paper-text"><span data-c="o">Notes that stay on the device are read once.</span> <span data-c="y">Notes that return to the library can be searched, copied and cited.</span> <span data-c="b">The distance between the two is one upload.</span></p>
+				<p class="paper-text">The rest of this page is here so that the paper looks like a paper. It continues past the edge of the screen, as papers do, and nobody will ask you to review it.</p>
+			</div>
+		</div>
+		<div class="note">
+			<p class="note-title">Kindle highlights</p>
+			<ul id="note" aria-live="polite">
+				<li>“A paper is easier to finish when the screen it is on does nothing else.” <span>(Sample, 2026, p. 1)</span></li>
+				<li>“They are only useful if they end up next to the source.” <span>(Sample, 2026, p. 1)</span></li>
+			</ul>
+			<p class="try" id="try" hidden>Try it: tap a sentence on the page. The paper is made up.</p>
+		</div>
+	</div>
+</section>
+
+<section class="band" id="how">
+	<h2>Right-click to send, upload to bring it back</h2>
+	<ol class="steps">
+		<li>
+			<div class="pic pink" aria-hidden="true">
+				<div class="window list">
+					<p>Methods for close reading</p>
+					<p class="sel">Reading away from the desk</p>
+					<p>Margins and memory</p>
+					<p>Notes on notes</p>
+				</div>
+				<div class="menu"><p>Show in Library</p><p>Add Note</p><p class="sel">Send to Kindle</p><p>Export Item…</p></div>
+			</div>
+			<h3>Send from Zotero</h3>
+			<p>Select one paper or several, right-click, and choose <b>Send to Kindle</b>. Send the same paper again whenever you like.</p>
+		</li>
+		<li>
+			<div class="pic blue" aria-hidden="true">
+				<div class="slab">
+					<i></i><i class="m1"></i><i></i><i class="m2"></i><i></i><i></i>
+					<div class="sheet"><p>Share</p><p>Your cloud drive</p><p class="go">Upload</p></div>
+				</div>
+			</div>
+			<h3>Read and mark it up</h3>
+			<p>Highlight and write on the page. When you’re done, tap <b>Share</b>, choose Google Drive or OneDrive, and tap <b>Upload</b>.</p>
+		</li>
+		<li>
+			<div class="pic orange" aria-hidden="true">
+				<div class="window tree">
+					<p class="sel">Reading away from the desk</p>
+					<p class="kid"><i class="pdf"></i>Full Text PDF</p>
+					<p class="kid new"><i class="pdf"></i>Kindle annotated</p>
+					<p class="kid new"><i class="txt"></i>Kindle highlights</p>
+				</div>
+			</div>
+			<h3>Find it under the paper</h3>
+			<p>While Zotero is open, KindleBridge looks for new copies every five minutes. It files the annotated PDF and a note of your highlights with page links.</p>
+		</li>
+	</ol>
+</section>
+
+<section class="band dark" id="privacy">
+	<h2>Your papers only pass through accounts you already have</h2>
+	<ol class="route">
+		<li><b>Zotero</b> on your computer</li>
+		<li><b>Your email</b> sends the PDF</li>
+		<li><b>Amazon</b> delivers it</li>
+		<li><b>Your Kindle</b></li>
+		<li><b>Your cloud drive</b> gets the upload</li>
+		<li><b>Zotero</b> files it</li>
+	</ol>
+	<div class="facts">
+		<p><b>No KindleBridge server.</b> There is no account to make and nothing is tracked. This website sets no cookies either.</p>
+		<p><b>Nothing goes out by itself.</b> A paper is sent only when you choose it.</p>
+		<p><b>Your original PDF is never changed.</b> Annotated copies are added beside it.</p>
+	</div>
+	<p><a href="https://github.com/MJLiiii/KindleBridge/blob/main/docs/PRIVACY.md">Read the privacy details</a></p>
+</section>
+
+<section class="band" id="setup">
+	<h2>Set it up once</h2>
+	<div class="split">
+		<div>
+			<ol class="todo">
+				<li><b>Download the plugin.</b> Get the <code>.xpi</code> file from the <a href="https://github.com/MJLiiii/KindleBridge/releases/latest">latest release</a>. In Firefox, right-click the link and choose Save Link As.</li>
+				<li><b>Install it in Zotero.</b> Open Tools, then Plugins. Click the gear, choose Install Plugin From File, and pick the file.</li>
+				<li><b>Fill in the settings.</b> Enter your email address, an <a href="https://support.google.com/accounts/answer/185833">app password</a> and your Kindle’s email address.</li>
+				<li><b>Approve your address at Amazon.</b> Open Manage Your Content and Devices, then Preferences, then Personal Document Settings. Add your own email address to the approved list. Your Kindle’s address is on the same page.</li>
+				<li><b>Click Send Test Page.</b> When it’s on your Kindle, you’re ready. Zotero installs later versions by itself.</li>
+			</ol>
+		</div>
+		<figure>
+			<img src="settings.png" width="1000" height="860" loading="lazy" alt="The KindleBridge settings in Zotero, with fields for your email address, app password and Kindle address, and a Send Test Page button">
+			<figcaption>The settings page inside Zotero, with example addresses</figcaption>
+		</figure>
+	</div>
+	<h3 class="needs-title">What you need</h3>
+	<ul class="needs">
+		<li><b>To send papers</b> Zotero 10 or 11, and an email account with app passwords: Gmail, iCloud, Yahoo, Fastmail, or another provider with SMTP.</li>
+		<li><b>To get annotations back</b> A Kindle that can export to Google Drive or OneDrive, such as a Kindle Scribe, and that drive’s app on your computer.</li>
+	</ul>
+</section>
+
+<section class="band tint" id="questions">
+	<h2>Questions</h2>
+	<dl>
+		<div><dt>Which Kindles does it work with?</dt><dd>Sending and getting annotated copies back is confirmed on a Kindle Scribe Colorsoft with Google Drive. Other devices should work if they meet the needs above, and <a href="https://github.com/MJLiiii/KindleBridge/issues/new/choose">reports are very welcome</a>.</dd></div>
+		<div><dt>Does it need a jailbreak or a cable?</dt><dd>No. It uses the Kindle’s own email address and its own Share button.</dd></div>
+		<div><dt>What happens to handwriting?</dt><dd>It stays in the annotated PDF. Only highlighted or underlined text goes into the note.</dd></div>
+		<div><dt>How well tested are highlight notes?</dt><dd>They are the newest part. They pass tests in Zotero 10 and 11 with simulated Kindle exports. If a highlight is missing from your note, please report it.</dd></div>
+		<div><dt>What if I export the same paper again?</dt><dd>The annotated copy is replaced and the note is updated. If you wrote in the note, new highlights go at the end and your text stays as it is.</dd></div>
+		<div><dt>Is there a size limit?</dt><dd>PDFs over 18 MB are too big for email. They go to a Kindle Inbox folder in your cloud drive, and you import them on the Kindle.</dd></div>
+		<div><dt>Can it fill my Kindle collections?</dt><dd>No, Amazon offers no way to do that. Titles can start with the Zotero collection instead, so papers from one collection sort together.</dd></div>
+		<div><dt>Does it work with group libraries?</dt><dd>No. Papers in group libraries are not sent.</dd></div>
+	</dl>
+</section>
+
+<section class="band end">
+	<h2>Take your reading list off the desk</h2>
+	<p class="actions">
+		<a class="button" href="https://github.com/MJLiiii/KindleBridge/releases/latest">Download the plugin</a>
+		<a class="plain" href="https://github.com/MJLiiii/KindleBridge">View the code</a>
+	</p>
+</section>
+</main>
+
+<footer class="band">
+	<nav aria-label="More">
+		<a href="https://github.com/MJLiiii/KindleBridge/blob/main/CHANGELOG.md">Changes</a>
+		<a href="https://github.com/MJLiiii/KindleBridge/issues/new/choose">Report a problem</a>
+		<a href="https://github.com/MJLiiii/KindleBridge/blob/main/CONTRIBUTING.md">Contribute</a>
+		<a href="https://github.com/MJLiiii/KindleBridge/blob/main/SECURITY.md">Security</a>
+		<a href="https://github.com/MJLiiii/KindleBridge/blob/main/LICENSE">MIT licence</a>
+	</nav>
+	<p>KindleBridge is an independent project. It is not made, endorsed or sponsored by Amazon or Zotero. Kindle is a trademark of Amazon.com, Inc. or its affiliates.</p>
+</footer>
+</body>
+</html>
