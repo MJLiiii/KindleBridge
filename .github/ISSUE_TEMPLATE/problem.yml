@@ -18,7 +18,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: KindleBridge 0.10.0, Zotero 11.0, macOS 26
+      placeholder: KindleBridge 0.10.1, Zotero 11.0, macOS 26
     validations:
       required: true
   - type: input

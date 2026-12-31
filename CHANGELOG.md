@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.10.1
+
+- Annotated copies are found in every cloud drive folder with "Kindle" in its name, not only when the name starts with it.
+
 ## 0.10.0
 
 KindleBridge is simpler: it sends what you choose, when you choose it.

@@ -150,3 +150,13 @@ class ReceiveTest(ZoteroTest):
         self.send(self.paper())
         js("await K.receive({ asked: true })")
         self.assertEqual(self.popup(), "No new annotated copies.")
+
+    def test_folder_and_file_names_of_different_kindles(self):
+        """Seen on a real Kindle Scribe Colorsoft: the folder "Kindle Scribe" and " - Kindle" after the name."""
+        for i, folder in enumerate(["Kindle Scribe", "My kindle", "Documents/Amazon Kindle"]):
+            x = self.paper(f"Paper {i}", i + 1)
+            self.send(x)
+            os.makedirs(f"{DRIVE}/{folder}", exist_ok=True)
+            annotate(x["path"], f"{DRIVE}/{folder}/{self.names()[-1][:-4]} - Kindle.pdf")
+            self.receive()
+            self.assertEqual(len(self.kids(x["p"])), 1, folder)

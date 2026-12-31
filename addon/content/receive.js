@@ -52,7 +52,7 @@ KindleBridge.extend({
 		return [...new Set(roots)];
 	},
 
-	/** The chosen folder and every "Kindle..." folder in a cloud drive on this computer. */
+	/** The chosen folder, and every folder with "Kindle" in its name in a cloud drive. Each model uses its own, such as "Kindle Scribe". */
 	async exportFolders() {
 		let found = new Set(), chosen = this.pref("folder");
 		if (chosen && await this._isFolder(chosen)) found.add(chosen);
@@ -60,7 +60,7 @@ KindleBridge.extend({
 			for (let place of [root, PathUtils.join(root, "Documents")]) {
 				for (let p of await this._list(place)) {
 					let name = PathUtils.filename(p);
-					if (name.startsWith("Kindle") && name != "Kindle Inbox" && await this._isFolder(p)) found.add(p);
+					if (/kindle/i.test(name) && name != "Kindle Inbox" && await this._isFolder(p)) found.add(p);
 				}
 			}
 		}

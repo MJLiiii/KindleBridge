@@ -7,7 +7,7 @@ A Zotero plugin that sends papers to your Kindle and brings your annotated copie
 
 ![The KindleBridge settings page in Zotero](docs/settings.png)
 
-> **Status: beta.** Every change is tested inside real copies of Zotero 10 and 11 with a stand-in mail server and simulated Kindle exports. Reports from real devices are very welcome.
+> **Status: beta.** Every change is tested inside real copies of Zotero 10 and 11 with a stand-in mail server and simulated Kindle exports. Sending and getting annotated copies back is confirmed on a Kindle Scribe Colorsoft with Google Drive. Reports from other devices are very welcome.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ A paper's first PDF is sent. To send another one, right-click that PDF instead. 
 
 ### Bring it back
 
-On the Kindle, tap **Share**, choose your cloud drive, and tap **Upload**. The copy appears under the paper as "Kindle annotated" with the tag `from-kindle`. A later upload of the same paper replaces it. If you send the paper again and annotate the new copy, that one is added beside the earlier one. Your original PDF is never changed.
+On the Kindle, tap **Share**, choose your cloud drive, and tap **Upload**. The Kindle makes a folder there, such as `Kindle` or `Kindle Scribe`, and KindleBridge looks in every folder with "Kindle" in its name. The copy appears under the paper as "Kindle annotated" with the tag `from-kindle`. A later upload of the same paper replaces it. If you send the paper again and annotate the new copy, that one is added beside the earlier one. Your original PDF is never changed.
 
 KindleBridge looks for new copies every five minutes while Zotero is open. To look right away, choose **Tools > KindleBridge > Get Annotated Copies**.
 
