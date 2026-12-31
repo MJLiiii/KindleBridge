@@ -224,6 +224,23 @@ KindleBridge.extend({
 				this.notify(`Could not file ${label}: ${e.message}`);
 			}
 		}
+		// Also for copies that came back before KindleBridge made notes, or when Zotero was closed in between.
+		for (let [key, entry] of Object.entries(state.sent)) {
+			if (this.stopped) break;
+			if (!entry.back || entry.notedFor == entry.back.md5 || this._noNote.has(entry.back.md5)) continue;
+			try {
+				let count = await this._noteHighlights(key);
+				if (count) this.say(`${count} ${count == 1 ? "highlight" : "highlights"} added to a note: ${entry.name}`);
+				entry.notedFor = entry.back.md5;
+				await this.save();
+			}
+			catch (e) {
+				failed++;
+				this._noNote.add(entry.back.md5);        // tried again when Zotero starts the next time
+				Zotero.logError(e);
+				this.notify(`Could not make a note of the highlights in ${entry.name}: ${e.message}`);
+			}
+		}
 		return failed;
 	},
 
@@ -265,6 +282,7 @@ KindleBridge.extend({
 		if (old && await Zotero.Utilities.Internal.md5Async(old) == entry.back.md5) {
 			await IOUtils.copy(path, old);
 			there.attachmentSyncState = "to_upload";
+			there.attachmentLastProcessedModificationTime = 0;       // so that Zotero reads the new highlights
 			await there.saveTx();
 			await Zotero.Notifier.trigger("modify", "item", [there.id]);
 			entry.back.md5 = md5;
@@ -281,5 +299,80 @@ KindleBridge.extend({
 		made.addTag(BACK_TAG);
 		await made.saveTx();
 		return "added";
+	},
+
+	// ---- highlights -----------------------------------------------------------------------
+
+	_noNote: new Set(),
+
+	/**
+	 * Put the highlighted text in a note under the paper. Returns how many highlights are new.
+	 *
+	 * The Kindle stores highlights as ordinary PDF annotations, without an ID or a date, so Zotero can read them,
+	 * and a highlight is recognised by its place on the page.
+	 */
+	async _noteHighlights(key) {
+		let library = Zotero.Libraries.userLibraryID, entry = this.state.sent[key];
+		let copy = await Zotero.Items.getByLibraryAndKeyAsync(library, entry.back.key);
+		if (!copy || copy.deleted || copy.parentItem?.deleted || !await copy.getFilePathAsync()) return 0;
+		await this._timeout(120000, Zotero.PDFWorker.import(copy.id, true), "Zotero could not read the highlights in time");
+		await Zotero.Items.loadDataTypes([copy, ...copy.parentItem ? [copy.parentItem] : []]);
+		let marks = copy.getAnnotations().filter(a => a.annotationIsExternal
+			&& (["highlight", "underline"].includes(a.annotationType) ? a.annotationText : a.annotationComment));
+		await Zotero.Items.loadDataTypes(marks);
+		marks.sort((a, b) => a.annotationSortIndex < b.annotationSortIndex ? -1 : 1);
+		let known = new Set(entry.noted), fresh = marks.filter(a => !known.has(this._placeOf(a)));
+		if (!fresh.length) return 0;
+
+		let note = entry.note && await Zotero.Items.getByLibraryAndKeyAsync(library, entry.note.key);
+		if (note?.deleted) note = null;
+		if (!note) {
+			note = new Zotero.Item("note");
+			note.libraryID = library;
+			if (copy.parentItemID) note.parentID = copy.parentItemID;
+			else note.setCollections(copy.getCollections());
+			note.setNote(await this._noteHTML(fresh, true));
+		}
+		else if (this._noteHash(note) == entry.note.md5) {
+			note.setNote(await this._noteHTML(marks, true));                  // nobody wrote in it: all in page order
+		}
+		else note.setNote(this._joinNotes(note.getNote(), await this._noteHTML(fresh, false)));
+		await note.saveTx();
+		entry.note = { key: note.key, md5: this._noteHash(note) };
+		entry.noted = [...known, ...fresh.map(a => this._placeOf(a))];
+		return fresh.length;
+	},
+
+	/** Zotero's editor changes the space between paragraphs when someone only looks at a note. */
+	_noteHash(note) {
+		return Zotero.Utilities.Internal.md5(note.getNote().replace(/>\s+</g, "><"));
+	},
+
+	_placeOf(annotation) {
+		let { pageIndex, rects = [] } = JSON.parse(annotation.annotationPosition);
+		return [pageIndex, ...rects.flat().map(n => Math.round(n)), annotation.annotationComment || ""].join(" ").trim();
+	},
+
+	/** The same as Zotero's own Add Note from Annotations: text, page number, and a link to the page. */
+	async _noteHTML(annotations, withTitle) {
+		let html = (await Zotero.EditorInstance.createNoteFromAnnotations(annotations, { noSave: true, noHeader: true })).getNote();
+		return withTitle ? html.replace(/^<div[^>]*>/, start => `${start}<h1>Kindle highlights</h1>\n`) : html;
+	},
+
+	/** Add to the end of a note that someone wrote in, and change nothing else. */
+	_joinNotes(old, more) {
+		let parse = html => new DOMParser().parseFromString(html, "text/html").body;
+		let a = parse(old), b = parse(more).firstElementChild;
+		let box = a.children.length == 1 && a.firstElementChild.localName == "div" ? a.firstElementChild : a;
+		if (box != a) {
+			let read = x => JSON.parse(decodeURIComponent(x.getAttribute("data-citation-items") || "%5B%5D"));
+			let cited = read(box), has = new Set(cited.flatMap(c => c.uris));
+			cited.push(...read(b).filter(c => !c.uris.some(u => has.has(u))));
+			box.setAttribute("data-citation-items", encodeURIComponent(JSON.stringify(cited)));
+			let version = x => Number(x.getAttribute("data-schema-version")) || 0;
+			box.setAttribute("data-schema-version", Math.max(version(box), version(b)));
+		}
+		box.append(...b.childNodes);
+		return a.innerHTML;
 	}
 });

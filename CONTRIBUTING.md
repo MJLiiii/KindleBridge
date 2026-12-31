@@ -7,7 +7,7 @@
 | `addon/bootstrap.js` | Starts and stops the plugin, adds menus and the settings page |
 | `addon/content/core.js` | Settings, history, timing, messages |
 | `addon/content/send.js`, `mail.js` | Sending the papers that were chosen, and the mail client |
-| `addon/content/receive.js` | Annotated copies from the cloud drive |
+| `addon/content/receive.js` | Annotated copies from the cloud drive, and notes of their highlights |
 | `addon/content/prefs.*` | The settings page |
 | `tests/` | Tests that drive a real Zotero |
 
@@ -31,7 +31,7 @@ To try a build by hand, use a [separate Zotero profile](https://www.zotero.org/s
 ## Rules that must hold
 
 1. **Send only what the person chose, only when they choose it.** Nothing is sent by itself, later or a second time. What was sent before never stops a new send.
-2. **Never change or delete an original.** Only a copy that KindleBridge itself added may be replaced, and only if nobody changed it since.
+2. **Never change or delete an original.** Only a copy or note that KindleBridge itself added may be replaced, and only if nobody changed it since.
 3. **One bad paper, or one direction that fails, must not stop the rest.**
 4. **Never send a password over a connection that isn't encrypted and verified**, and never write it to a log.
 

@@ -1,9 +1,10 @@
 <h1><img src="addon/content/icon.svg" width="28" alt=""> KindleBridge</h1>
 
-A Zotero plugin that sends papers to your Kindle and brings your annotated copies back.
+A Zotero plugin that sends papers to your Kindle and brings your annotated copies and highlights back.
 
 - Right-click a paper, choose **Send to Kindle**, and it arrives on your Kindle. No cables, no jailbreak, no extra account.
 - Highlight and write on a Kindle Scribe, upload the paper to your cloud drive, and the annotated copy appears under the same paper in Zotero.
+- The text you highlighted becomes a Zotero note with page numbers, ready to search, copy and cite.
 
 ![The KindleBridge settings page in Zotero](docs/settings.png)
 
@@ -36,6 +37,8 @@ A paper's first PDF is sent. To send another one, right-click that PDF instead. 
 ### Bring it back
 
 On the Kindle, tap **Share**, choose your cloud drive, and tap **Upload**. The Kindle makes a folder there, such as `Kindle` or `Kindle Scribe`, and KindleBridge looks in every folder with "Kindle" in its name. The copy appears under the paper as "Kindle annotated" with the tag `from-kindle`. A later upload of the same paper replaces it. If you send the paper again and annotate the new copy, that one is added beside the earlier one. Your original PDF is never changed.
+
+Under the paper you also get a note called "Kindle highlights". It holds the text you highlighted or underlined, the page numbers, and links to those pages. When you upload the paper again with more highlights, the note is updated. If you wrote in the note, new highlights go to its end and nothing you wrote is changed. Handwriting stays in the annotated copy.
 
 KindleBridge looks for new copies every five minutes while Zotero is open. To look right away, choose **Tools > KindleBridge > Get Annotated Copies**.
 

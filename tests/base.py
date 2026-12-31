@@ -94,3 +94,11 @@ class ZoteroTest(unittest.TestCase):
 
     def log(self):
         return " | ".join(x[1] for x in self.state()["log"])
+
+    def notes(self, x):
+        """The notes under a paper, as [key, HTML]."""
+        return js(
+            """let i = Zotero.Items.getByLibraryAndKey(1, k); await Zotero.Items.loadDataTypes(Zotero.Items.get(i.getNotes()));
+            return Zotero.Items.get(i.getNotes()).map(n => [n.key, n.getNote()])""",
+            k=x["p"],
+        )

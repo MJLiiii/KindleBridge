@@ -83,6 +83,31 @@ def annotate(source, target, lines=(2,), age=60):
     os.utime(target, (time.time() - age,) * 2)
 
 
+def mark(source, target, *marks, age=60):
+    """Marks as a real Kindle Scribe Colorsoft stores them: PDF annotations without an ID, author, date or text.
+
+    A mark is (kind, page, first line, last line). The kinds are highlight, underline, ink and text.
+    """
+    doc = pymupdf.open(source)
+    for kind, number, first, last in marks:
+        page = doc[number]
+        lines = [pymupdf.Rect(b[:4]) for b in page.get_text("dict")["blocks"] for b in [line["bbox"] for line in b.get("lines", [])]]
+        boxes = lines[first : last + 1]
+        if kind == "ink":
+            annot = page.add_ink_annot([[(80, 700), (120, 720), (160, 705)]])
+        elif kind == "text":
+            annot = page.add_text_annot(boxes[0].tl, "Typed on the Kindle")
+        else:
+            annot = getattr(page, f"add_{kind}_annot")([(b + (0, 0.5, 0, -0.5)).quad for b in boxes])
+            annot.set_colors(stroke=(1, 0.968627, 0.686275))
+            annot.set_opacity(0.4)
+            annot.update()
+        for name in ("NM", "T", "M", "CreationDate", "Subj"):
+            doc.xref_set_key(annot.xref, name, "null")
+    doc.save(target)
+    os.utime(target, (time.time() - age,) * 2)
+
+
 def _bridge():
     """A tiny plugin that lets js() reach into Zotero. It is only ever in the test profile."""
     path = os.path.join(RUN, "bridge.xpi")

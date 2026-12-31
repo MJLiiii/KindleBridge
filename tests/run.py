@@ -70,8 +70,8 @@ def main():
     tests = [t for t in names(unittest.defaultTestLoader.discover(HERE)) if not args.words or any(w in t for w in args.words)]
     if not tests:
         sys.exit("No test has that in its name.")
-    # Sending and receiving can be spread over several copies of Zotero. The other files each need their own.
-    spread = ("test_send.", "test_receive.")
+    # Sending, receiving and highlights can be spread over several copies of Zotero. The other files each need their own.
+    spread = ("test_send.", "test_receive.", "test_highlights.")
     alone = [t for t in tests if not t.startswith(spread)]
     shared = [t for t in tests if t.startswith(spread)]
     groups = [shared[i :: args.jobs] for i in range(args.jobs)]

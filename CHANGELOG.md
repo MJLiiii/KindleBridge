@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.11.0
+
+- The text you highlight on the Kindle is added to Zotero as a note under the paper, with page numbers and links to the pages. Annotated copies that came back earlier get their note too.
+- When more highlights come back, the same note is updated. If you changed the note, new highlights are added at its end and your text stays as it is.
+
 ## 0.10.1
 
 - Annotated copies are found in every cloud drive folder with "Kindle" in its name, not only when the name starts with it.

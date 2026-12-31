@@ -1,7 +1,7 @@
 import js from "@eslint/js";
 
 const names = (...list) => Object.fromEntries(list.map(name => [name, "readonly"]));
-const web = names("TextDecoder", "TextEncoder", "clearTimeout", "console", "setTimeout");
+const web = names("DOMParser", "TextDecoder", "TextEncoder", "clearTimeout", "console", "setTimeout");
 const platform = names("ChromeUtils", "Ci", "Cu", "IOUtils", "PathUtils", "Services", "Zotero");
 
 export default [
