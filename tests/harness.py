@@ -15,7 +15,6 @@ import pymupdf
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache")
 PLUGIN_ID = "kindlebridge@mjliiii.github.io"
-OLD_PLUGIN_ID = "kindle-sync@zotero-kindle-sync"
 
 SLOT = int(os.environ.get("KB_SLOT", "1"))  # parallel runs use different ports and folders
 ZOTERO = os.environ.get("KB_ZOTERO", "")  # folder that holds zotero-bin
@@ -50,7 +49,7 @@ def _post(port, path, text, timeout=120):
 def js(code, **values):
     """Run the body of an async function inside Zotero. K is the plugin."""
     names = "".join(f"let {name}={json.dumps(value)};" for name, value in values.items())
-    reply = _post(ZOTERO_PORT, "/test/eval", "let K=Zotero.KindleBridge||Zotero.KindleSync;" + names + code)
+    reply = _post(ZOTERO_PORT, "/test/eval", "let K=Zotero.KindleBridge;" + names + code)
     if "err" in reply:
         raise AssertionError(reply["err"] + "\n" + (reply.get("stack") or ""))
     return reply["ok"]
@@ -91,7 +90,7 @@ def _bridge():
     return path
 
 
-def start(plugin=PLUGIN, plugin_id=PLUGIN_ID, fresh=True):
+def start(fresh=True):
     if fresh:
         shutil.rmtree(RUN, ignore_errors=True)
     extensions = RUN + "/profile/extensions"
@@ -99,7 +98,7 @@ def start(plugin=PLUGIN, plugin_id=PLUGIN_ID, fresh=True):
         os.makedirs(folder, exist_ok=True)
     if fresh:
         shutil.copy(_bridge(), extensions + "/bridge@test.invalid.xpi")
-        shutil.copy(plugin, f"{extensions}/{plugin_id}.xpi")
+        shutil.copy(PLUGIN, f"{extensions}/{PLUGIN_ID}.xpi")
         with open(RUN + "/profile/user.js", "w") as f:
             f.writelines(f"user_pref({json.dumps(k)}, {json.dumps(v)});\n" for k, v in PREFS.items())
     env = {k: v for k, v in os.environ.items() if k.lower() not in ("http_proxy", "https_proxy")}
@@ -146,14 +145,3 @@ def mail_server():
         except OSError:
             time.sleep(0.1)
     raise RuntimeError("the stand-in mail server did not start")
-
-
-def update_to(xpi):
-    """The same thing Install Plugin From File does."""
-    js(
-        """let {AddonManager} = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
-        let install = await AddonManager.getInstallForFile(Zotero.File.pathToFile(xpi));
-        await install.install(); await Zotero.Promise.delay(2500);""",
-        xpi=xpi,
-    )
-    js("K.Mail.tlsPorts.push(port)", port=MAIL_TLS)

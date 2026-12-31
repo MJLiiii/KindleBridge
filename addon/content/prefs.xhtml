@@ -1,14 +1,8 @@
 <vbox id="kindlebridge-pane-box" onload="KindleBridgePane.init()">
 	<html:div class="ks">
 		<html:section class="ks-box">
-			<html:h2>Status</html:h2>
-			<html:p><html:label><html:input type="checkbox" id="ks-enabled" preference="extensions.zotero.kindlebridge.enabled"/> KindleBridge is on</html:label></html:p>
-			<html:p id="ks-status" role="status"></html:p>
-			<html:p><html:button id="ks-now">Sync Now</html:button> <html:button id="ks-many" hidden="hidden"></html:button></html:p>
-		</html:section>
-
-		<html:section class="ks-box">
 			<html:h2>Email</html:h2>
+			<html:p id="ks-status" role="status" hidden="hidden"></html:p>
 			<html:div class="ks-grid">
 				<html:label for="ks-user">Your email address</html:label>
 				<html:input type="text" id="ks-user" preference="extensions.zotero.kindlebridge.smtpUser" placeholder="you@gmail.com"/>
@@ -26,17 +20,15 @@
 
 		<html:section class="ks-box">
 			<html:h2>To the Kindle</html:h2>
-			<html:p><html:label for="ks-tag">Send papers with this tag</html:label> <html:input type="text" id="ks-tag" preference="extensions.zotero.kindlebridge.tag"/></html:p>
-			<html:p><html:label><html:input type="checkbox" id="ks-auto" preference="extensions.zotero.kindlebridge.automatic"/> Also send every paper I add from now on</html:label></html:p>
+			<html:p>In your library, select one or more papers, right-click, and choose Send to Kindle. You can send a paper as often as you like.</html:p>
 			<html:p><html:label><html:input type="checkbox" id="ks-coll" preference="extensions.zotero.kindlebridge.collectionInTitle"/> Start the title with the paper's collection</html:label></html:p>
-			<html:p id="ks-results" class="ks-note"></html:p>
 		</html:section>
 
 		<html:section class="ks-box">
 			<html:h2>Back to Zotero</html:h2>
-			<html:p>On the Kindle, tap Share, choose your cloud drive, then tap Upload. The annotated copy appears under the paper.</html:p>
+			<html:p>On the Kindle, tap Share, choose your cloud drive, then tap Upload. The annotated copy appears under the paper within a few minutes.</html:p>
 			<html:p id="ks-folders" class="ks-note"></html:p>
-			<html:p><html:button id="ks-choose">Choose a Folder…</html:button> <html:button id="ks-forget" hidden="hidden">Stop Using Chosen Folder</html:button></html:p>
+			<html:p><html:button id="ks-check">Check Now</html:button> <html:button id="ks-choose">Choose a Folder…</html:button> <html:button id="ks-forget" hidden="hidden">Stop Using Chosen Folder</html:button></html:p>
 		</html:section>
 
 		<html:section class="ks-box">

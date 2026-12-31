@@ -22,7 +22,7 @@ export default [
 			sourceType: "script",
 			globals: {
 				...web, ...platform,
-				...names("ADDON_INSTALL", "APP_SHUTDOWN", "BACK_TAG", "DAY", "HOLD", "KEY", "Problem", "TEST_NAME", "TITLE", "UNSURE"),
+				...names("ADDON_INSTALL", "APP_SHUTDOWN", "BACK_TAG", "DAY", "KEY", "MANY", "Problem", "TEST_NAME", "TITLE"),
 				KindleBridge: "writable", KindleBridgeMail: "writable"
 			}
 		},

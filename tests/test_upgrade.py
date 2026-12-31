@@ -1,53 +1,33 @@
-"""Moving from the plugin's earlier name, updating, and restarting. Nothing may be sent twice."""
+"""Updating from version 0.9, which sent papers by tag, and restarting."""
 
+import json
 import os
-import time
 
-import harness
 from base import ZoteroTest
-from harness import OLD_PLUGIN_ID, PLUGIN, js, mail_server, start, stop, update_to
+from harness import DRIVE, RUN, annotate, js, start, stop
 
-OLD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "kindle-sync-2.0.0.xpi")
-PLUGINS = """let {AddonManager} = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
-    return (await AddonManager.getAddonsByTypes(["extension"])).map(a => a.id).filter(i => /kindle/.test(i));"""
+OLD_PREFS = {"enabled": True, "tag": "kindle", "automatic": True, "waitSeconds": 1, "dailyLimit": 5}
 
 
 class UpgradeTest(ZoteroTest):
-    @classmethod
-    def setUpClass(cls):
-        start(OLD, OLD_PLUGIN_ID)
-        cls.mail = mail_server()
-
-    def test_from_kindle_sync(self):
-        first = self.paper()
-        self.sync()
-        self.assertEqual((len(self.names()), self.tags(first)), (1, ["kindle"]))  # the old version left the tag on
-        js("K.pref('dailyLimit', 123)")
-
-        update_to(PLUGIN)
-        self.assertEqual(js(PLUGINS), [harness.PLUGIN_ID])
-        self.assertEqual(
-            js("return [!!Zotero.KindleSync, K.pref('dailyLimit'), K.pref('kindleEmail'), K.missing()]"),
-            [False, 123, "me@kindle.example", ""],
-        )
-        self.assertEqual(
-            js(
-                "return Services.prefs.getBranch('extensions.zotero.kindlesync.').getChildList('').filter(n => Services.prefs.prefHasUserValue('extensions.zotero.kindlesync.' + n))"
-            ),
-            [],
-        )
-        self.sync()
-        self.sync()
-        self.assertEqual((len(self.names()), self.tags(first)), (1, ["kindle-sent"]))
-
-        self.paper("Second paper", 2)
-        time.sleep(11)  # it starts by itself
-        self.assertEqual(len(self.names()), 2)
-        self.tag(first)
-        time.sleep(11)
-        self.assertEqual(len(self.names()), 3)
-
+    def test_from_0_9(self):
+        x = self.paper(tag="kindle-sent")
+        waiting = self.paper("Still tagged", 2, tag="kindle")
+        js("for (let name in old) K.pref(name, old[name])", old=OLD_PREFS)
         stop()
+        name = f"Old name zk{x['k']}.pdf"
+        with open(RUN + "/data/kindlebridge.json", "w") as f:
+            entry = {"name": name, "when": 1.7e12, "parent": x["p"], "state": "emailed", "settled": True, "about": {}}
+            json.dump(
+                {"sent": {x["k"]: entry}, "seen": {}, "failed": {}, "noPDF": {}, "skipped": {}, "approved": {}, "log": [[1.7e12, "old"]]}, f
+            )
+        annotate(x["path"], DRIVE + "/Kindle/" + name)
         start(fresh=False)
-        self.sync()
-        self.assertEqual((len(self.names()), js("return K.pref('dailyLimit')")), (3, 123))
+
+        used = js("return names.filter(n => Services.prefs.prefHasUserValue('extensions.zotero.kindlebridge.' + n))", names=list(OLD_PREFS))
+        self.assertEqual((used, js("return K.missing()")), ([], ""))
+        js("Zotero.isMac = true; await K.receive()")
+        self.assertEqual((self.names(), len(self.kids(x["p"]))), ([], 1))
+        self.assertEqual(self.tags(waiting), ["kindle"])
+        self.assertEqual(self.log().count("old"), 1)
+        self.assertTrue(os.path.exists(x["path"]))

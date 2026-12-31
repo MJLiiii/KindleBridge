@@ -4,7 +4,7 @@ import json
 import os
 
 from base import ZoteroTest
-from harness import MAIL_TLS, RUN, js, pdf, smtp
+from harness import MAIL_TLS, js, smtp
 
 PANE = """let win=Services.wm.getMostRecentWindow("zotero:pref"); if(!win){ win=Zotero.Utilities.Internal.openPreferences("kindlebridge-pane"); for(let i=0;i<60&&!win?.document?.getElementById?.("ks-status")?.textContent;i++) await Zotero.Promise.delay(100);} let d=win.document,$=x=>d.getElementById("ks-"+x); let ty=(i,v)=>{let e=$(i); e.focus(); e.value=v; e.dispatchEvent(new win.Event("input",{bubbles:true})); e.dispatchEvent(new win.Event("change",{bubbles:true}));}; let wait=async f=>{for(let i=0;i<100&&!f();i++) await Zotero.Promise.delay(100); return f()};"""
 
@@ -14,8 +14,8 @@ MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "addon
 
 class SettingsTest(ZoteroTest):
     def test_a_first_use(self):
-        js("for(let k of ['password','smtpUser','kindleEmail','smtpHost']) K.pref(k,''); K.pref('enabled',false); K.pref('smtpPort',465)")
-        self.assertIn("add your email address", js(PANE + "return $('status').textContent"))
+        js("for (let name of ['password', 'smtpUser', 'kindleEmail', 'smtpHost']) K.pref(name, ''); K.pref('smtpPort', 465)")
+        self.assertEqual(js(PANE + "return $('status').textContent"), "To start, add your email address.")
         self.assertTrue(js(PANE + "return $('host').parentNode.hidden"))
         js(PANE + "ty('user','me@example.com'); await Zotero.Promise.delay(200)")
         self.assertFalse(js(PANE + "return $('host').parentNode.hidden"))
@@ -25,46 +25,30 @@ class SettingsTest(ZoteroTest):
             p=MAIL_TLS,
         )
         self.assertEqual(
-            js("return [K.pref('smtpUser'),K.pref('kindleEmail'),K.pref('smtpHost'),K.pref('smtpPort')]"),
+            js("return ['smtpUser', 'kindleEmail', 'smtpHost', 'smtpPort'].map(n => K.pref(n))"),
             ["me@example.com", "me@kindle.example", "localhost", MAIL_TLS],
         )
-        r = js(
-            PANE + "$('test').click(); await wait(()=>/^(?!One)./.test($('test-result').textContent)); return $('test-result').textContent"
-        )
-        self.assertIn("Sent.", r)
+        press = "$('test').click(); await Zotero.Promise.delay(200); await wait(()=>/^(?!One)./.test($('test-result').textContent)); return $('test-result').textContent"
+        self.assertIn("Sent.", js(PANE + press))
         self.assertEqual(self.names(), ["KindleBridge test page.pdf"])
         self.assertNotIn("secretpass", js("return K.pref('password')"))
-        self.assertEqual(js(PANE + "return $('password').value+$('password').placeholder"), "Saved")
+        self.assertEqual(js(PANE + "return [$('password').value, $('password').placeholder, $('status').hidden]"), ["", "Saved", True])
         smtp(password="no")
-        self.assertIn(
-            "our mail service refused the password",
-            js(
-                PANE
-                + "$('test').click(); await Zotero.Promise.delay(200); await wait(()=>/^(?!One)./.test($('test-result').textContent)); return $('test-result').textContent"
-            ),
-        )
+        self.assertIn("our mail service refused the password", js(PANE + press))
         smtp(password="secretpass")
-        self.paper()
-        js(PANE + "$('enabled').click(); await wait(()=>/1 paper sent/.test($('status').textContent))")
-        self.assertEqual(len(self.names()), 2)
-        self.assertIn("Sent:", js(PANE + "return $('log').textContent"))
+        self.send(self.paper())
+        self.assertIn("Sent: Muller", js(PANE + "return $('log').textContent"))
+        js(PANE + "$('check').click(); await wait(() => K.popups.at(-1) == 'No new annotated copies.')")
+        self.assertEqual(self.popup(), "No new annotated copies.")
 
-    def test_b_many_button(self):
-        js(
-            PANE
-            + "for(let i=0;i<21;i++){let it=new Zotero.Item('book'); it.setField('title','M'+i); it.addTag('kindle'); await it.saveTx(); await Zotero.Attachments.importFromFile({file:f,parentItemID:it.id});} await K.sync(); await wait(()=>!$('many').hidden); if($('many').textContent!='Send 21 Waiting Papers') throw Error($('many').textContent); $('many').click(); await wait(()=>$('many').hidden&&!K.running);",
-            f=[pdf(RUN + "/m.pdf", 5), RUN + "/m.pdf"][1],
-        )
-        self.assertEqual(len(self.names()), 21)
-
-    def test_c_menus_and_uninstall(self):
+    def test_b_menus_and_uninstall(self):
         w = "let w=Zotero.getMainWindow(),d=w.document; let open=async m=>{m.dispatchEvent(new w.Event('popupshowing',{bubbles:true})); await Zotero.Promise.delay(300)};"
-        x = self.paper(tag=None)
+        x = self.paper()
         t = js(
             w
-            + "let m=d.getElementById('menu_ToolsPopup'); await open(m); return m.textContent+[...m.querySelectorAll('menuitem,menu')].map(e=>e.label+'|'+e.getAttribute('label')).join(';')"
+            + "let m=d.getElementById('menu_ToolsPopup'); await open(m); let sub=[...m.querySelectorAll('menu')].find(e=>e.getAttribute('label')=='KindleBridge'); await open(sub.menupopup); return [...sub.menupopup.children].map(e=>e.getAttribute('label'))"
         )
-        self.assertIn("Kindle", t)
+        self.assertEqual(t, ["Get Annotated Copies", "KindleBridge Settings…"])
         c = js(
             w
             + "await w.ZoteroPane.selectItem(id); let m=d.getElementById('zotero-itemmenu'); await w.ZoteroPane.buildItemContextMenu(); await open(m); return [...m.children].filter(e=>/Kindle/.test(e.getAttribute('label'))).map(e=>[e.getAttribute('label'),e.hidden])",

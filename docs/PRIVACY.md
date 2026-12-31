@@ -5,7 +5,6 @@ KindleBridge has no server, no account and no analytics.
 **What leaves your computer**
 
 - The papers you choose, and their titles, go through your own mail service to your Kindle's email address. Amazon receives them and handles them under its own terms.
-- If a tagged paper has no PDF, Zotero's own Find Full Text looks for one. It contacts the same sites as when you choose that command yourself.
 - Zotero checks this plugin's releases on GitHub for new versions.
 
 **What stays on your computer**

@@ -3,7 +3,7 @@
 
 python3 tests/run.py                      everything, on Zotero 11
 python3 tests/run.py --zotero 10.0.10     on another version
-python3 tests/run.py duplicate            only tests with "duplicate" in their name
+python3 tests/run.py password             only tests with "password" in their name
 """
 
 import argparse
@@ -70,12 +70,12 @@ def main():
     tests = [t for t in names(unittest.defaultTestLoader.discover(HERE)) if not args.words or any(w in t for w in args.words)]
     if not tests:
         sys.exit("No test has that in its name.")
-    # Tests of one kind that must start with their own Zotero stay together.
-    alone = [t for t in tests if not t.startswith("test_sync.")]
-    shared = [t for t in tests if t.startswith("test_sync.")]
+    # Sending and receiving can be spread over several copies of Zotero. The other files each need their own.
+    spread = ("test_send.", "test_receive.")
+    alone = [t for t in tests if not t.startswith(spread)]
+    shared = [t for t in tests if t.startswith(spread)]
     groups = [shared[i :: args.jobs] for i in range(args.jobs)]
-    kinds = sorted({t.split(".")[0] for t in alone})
-    for i, kind in enumerate(kinds):
+    for kind in sorted({t.split(".")[0] for t in alone}):
         groups.append([t for t in alone if t.startswith(kind + ".")])
     groups = [g for g in groups if g]
 

@@ -8,7 +8,7 @@ function uninstall() {}
 
 async function startup({ rootURI }, reason) {
 	await Zotero.initializationPromise;
-	for (let file of ["mail.js", "core.js", "papers.js", "send.js", "receive.js", "legacy.js"]) {
+	for (let file of ["mail.js", "core.js", "send.js", "receive.js"]) {
 		Services.scriptloader.loadSubScriptWithOptions(rootURI + "content/" + file, {
 			target: globalThis, ignoreCache: true, allowUnsafeURL: true
 		});
@@ -34,7 +34,7 @@ async function startup({ rootURI }, reason) {
 			menuType: "submenu",
 			l10nID: "kindlebridge-menu",
 			menus: [
-				{ menuType: "menuitem", l10nID: "kindlebridge-now", onCommand: () => KindleBridge.syncNow() },
+				{ menuType: "menuitem", l10nID: "kindlebridge-receive", onCommand: () => KindleBridge.receive({ asked: true }) },
 				{ menuType: "menuitem", l10nID: "kindlebridge-settings", onCommand: () => KindleBridge.openSettings() }
 			]
 		}]

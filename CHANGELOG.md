@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.10.0
+
+KindleBridge is simpler: it sends what you choose, when you choose it.
+
+- Select papers, right-click, and choose **Send to Kindle**. A paper can be sent as often as you like.
+- Sending by tag, result tags, automatic sending, the search for missing PDFs and the question about duplicates are gone. Tags that are already in your library stay as they are.
+- After you send a paper again, notes on the new copy are added next to the earlier annotated copy and don't replace it.
+- Moving over from the earlier plugin "Kindle Sync" is gone.
+
 ## 0.9.1
 
 The first version named KindleBridge.

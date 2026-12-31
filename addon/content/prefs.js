@@ -9,8 +9,7 @@ window.KindleBridgePane = {
 		window.addEventListener("unload", () => {
 			if (sync.onChange) sync.onChange = null;
 		});
-		$("now").addEventListener("click", () => sync.syncNow());
-		$("many").addEventListener("click", () => sync.sync({ asked: true, many: true }));
+		$("check").addEventListener("click", () => sync.receive({ asked: true }));
 		$("save").addEventListener("click", () => this.savePassword());
 		$("test").addEventListener("click", () => this.test());
 		$("choose").addEventListener("click", () => this.chooseFolder());
@@ -18,11 +17,8 @@ window.KindleBridgePane = {
 			sync.pref("folder", "");
 			this.showFolders();
 		});
-		for (let id of ["user", "enabled", "kindle", "tag"]) {
-			$(id).addEventListener("change", () => setTimeout(() => {
-				this.refresh();
-				if (id == "enabled" && $("enabled").checked) sync._soon(1000);
-			}, 50));
+		for (let id of ["user", "kindle", "host"]) {
+			$(id).addEventListener("change", () => setTimeout(() => this.refresh(), 50));    // after the setting is stored
 		}
 		for (let a of document.querySelectorAll("#kindlebridge-pane-box a[data-url]")) {
 			a.addEventListener("click", (e) => {
@@ -36,33 +32,14 @@ window.KindleBridgePane = {
 
 	refresh() {
 		let { sync, $ } = this, state = sync.state;
-		if (!$("status")) return;
+		if (!$("log")) return;
 		let user = sync.pref("smtpUser").trim(), known = sync.Mail.services[user.split("@").pop().toLowerCase()];
 		for (let e of document.querySelectorAll(".ks-server")) e.hidden = !user.includes("@") || (!!known && !sync.pref("smtpHost"));
 		$("password").placeholder = sync.pref("password") ? "Saved" : "";
-		let text;
-		if (sync.broken) text = `Off, because ${sync.broken}.`;
-		else if (!state) text = "Starting…";
-		else if (sync.progress) text = sync.progress;
-		else if (sync.running) text = "Syncing…";
-		else {
-			let parts = [], sent = Object.keys(state.sent).length, failed = Object.values(state.failed), noPDF = Object.keys(state.noPDF).length;
-			if (!sync.pref("enabled")) parts.push(sync.missing() ? `To start, add ${sync.missing()}, then switch it on.` : "Switched off.");
-			else if (sync.missing()) parts.push(`Please add ${sync.missing()}.`);
-			parts.push(`${sent} paper${sent == 1 ? "" : "s"} sent so far.`);
-			if (state.last) parts.push(`Last sync: ${new Date(state.last.time).toLocaleString()}.`);
-			if (state.mail) parts.push(`Problem: ${state.mail.why}.`);
-			if (failed.length) parts.push(`${failed.length} could not be sent: ${failed[0].why}.`);
-			if (noPDF) parts.push(`${noPDF} tagged paper${noPDF == 1 ? " has" : "s have"} no PDF yet.`);
-			text = parts.join(" ");
-		}
-		$("status").textContent = text;
-		let tag = sync.pref("tag").trim() || "kindle";
-		$("results").textContent = `After sending, the tag "${tag}" changes to "${tag}-sent", or to "${tag}-failed" if the paper can't be sent. `
-			+ `Add "${tag}" again to send a paper again. If a tagged paper has no PDF, Zotero looks for one. If the same paper was sent before, you are asked first.`;
-		$("now").disabled = !state || !!sync.running;
-		$("many").hidden = !sync.waiting;
-		$("many").textContent = `Send ${sync.waiting} Waiting Papers`;
+		let missing = sync.missing();
+		$("status").hidden = !missing;
+		$("status").textContent = missing ? `To start, add ${missing}.` : "";
+		$("check").disabled = !!sync.receiving;
 		let log = $("log");
 		log.replaceChildren(...(state?.log || []).slice(-40).reverse().map(([when, what]) => {
 			let li = document.createElementNS("http://www.w3.org/1999/xhtml", "li");

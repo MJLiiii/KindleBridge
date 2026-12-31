@@ -7,9 +7,9 @@
 .ks-row { display: flex; gap: 8px; align-items: center; }
 .ks-row input[type="text"], .ks-row input[type="password"] { flex: 1; min-width: 0; }
 .ks #ks-port { width: 6em; }
-.ks #ks-tag { width: 12em; }
 .ks-note { opacity: .75; }
 .ks button + .ks-note { margin-inline-start: 8px; }
+.ks button + button { margin-inline-start: 8px; }
 .ks ul { margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; }
 .ks li { padding: 3px 0; overflow-wrap: anywhere; user-select: text; }
 .ks time { opacity: .65; margin-inline-end: 8px; font-variant-numeric: tabular-nums; }

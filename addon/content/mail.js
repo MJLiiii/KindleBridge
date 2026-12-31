@@ -169,11 +169,11 @@ var MailConnection = class MailConnection {
 		socket.onerror = (e) => {
 			this.error = e.name == "SecurityError"
 				? new MailError("network", `the connection to ${this.host} is not safe, so nothing was sent`)
-				: new MailError("network", `no connection to your mail service (${this.host}). It will be tried again`);
+				: new MailError("network", `no connection to your mail service (${this.host})`);
 			this._wake();
 		};
 		socket.onclose = () => {
-			this.error ||= new MailError("network", "your mail service closed the connection. It will be tried again");
+			this.error ||= new MailError("network", "your mail service closed the connection");
 			this._wake();
 		};
 		socket.onopen = socket.ondrain = () => this._wake();
@@ -193,7 +193,7 @@ var MailConnection = class MailConnection {
 			if (this.error) throw this.error;
 			let left = end - Date.now();
 			if (left <= 0) {
-				throw this.error = new MailError("network", "your mail service did not answer in time. It will be tried again");
+				throw this.error = new MailError("network", "your mail service did not answer in time");
 			}
 			await new Promise((resolve) => {
 				let timer = setTimeout(resolve, Math.min(left, 100));   // small sends end without an event

@@ -1,11 +1,196 @@
-/* From Zotero to the Kindle. */
+/* From Zotero to the Kindle: only what the person chose, and every time they choose it. */
 
 KindleBridge.extend({
-	_timeout(ms, promise, text) {
-		let timer;
-		return Promise.race([promise, new Promise((_, no) => {
-			timer = setTimeout(() => no(new Problem(text)), ms);
-		})]).finally(() => clearTimeout(timer));
+	_onTheirWay: new Set(),
+
+	// ---- which PDF ------------------------------------------------------------------------
+
+	isPDF(att) {
+		return att.isPDFAttachment() && att.attachmentLinkMode != Zotero.Attachments.LINK_MODE_LINKED_URL
+			&& !att.deleted && !att.parentItem?.deleted;
+	},
+
+	isAnnotatedCopy(att) {
+		return att.hasTag(BACK_TAG) || att.getField("title").startsWith(TITLE) || (att.attachmentFilename || "").startsWith(TITLE);
+	},
+
+	/** A chosen PDF is sent as it is. For a paper, it is the PDF that was added first; later ones are supplements. */
+	pdfOf(item) {
+		if (item.isAttachment()) return this.isPDF(item) ? item : null;
+		if (!item.isRegularItem()) return null;
+		let pdfs = Zotero.Items.get(item.getAttachments()).filter(a => this.isPDF(a) && !this.isAnnotatedCopy(a));
+		pdfs.sort((a, b) => a.dateAdded < b.dateAdded ? -1 : a.dateAdded > b.dateAdded ? 1 : a.id - b.id);
+		return pdfs[0] || null;
+	},
+
+	canSend(item) {
+		return !!this.state && item.libraryID == Zotero.Libraries.userLibraryID && !!this.pdfOf(item);
+	},
+
+	async _withData(ids) {
+		let items = await Zotero.Items.getAsync(ids);
+		await Zotero.Items.loadDataTypes(items);
+		let kids = items.flatMap(i => i.isRegularItem() ? i.getAttachments() : []);
+		let parents = items.map(i => i.parentItemID).filter(Boolean);
+		await Zotero.Items.loadDataTypes(await Zotero.Items.getAsync([...kids, ...parents]));
+		return items;
+	},
+
+	plain(text, also = "") {
+		let count = t => (t.match(/[\p{L}\p{N}]/gu) || []).length;
+		let simple = text.normalize("NFKD").replace(/[^\x00-\x7f]/g, "");
+		if (count(simple) >= count(text) / 2) text = simple;     // Chinese, Greek and so on stay as they are
+		return text.replace(new RegExp(`[^\\p{L}\\p{N}\\p{M} ${also}]+`, "gu"), " ").replace(/\s+/g, " ").trim();
+	},
+
+	collectionPath(id) {
+		let names = [];
+		for (let c = Zotero.Collections.get(id), n = 0; c && n < 20; c = c.parentID && Zotero.Collections.get(c.parentID), n++) {
+			names.unshift(this.plain(c.name, "&+\\-").replace(/^[ -]+|[ -]+$/g, ""));
+		}
+		return names.filter(Boolean).join(" - ");
+	},
+
+	/** Readable on the Kindle, and ends in the Zotero key so that it can come home. */
+	kindleName(att) {
+		let src = att.parentItem || att;
+		let cut = (text, n) => [...text].slice(0, n).join("").replace(/^[ -]+|[ -]+$/g, "");
+		let who = "", year = "";
+		if (src.isRegularItem()) {
+			let c = src.getCreators()[0];
+			who = c ? this.plain(c.lastName || c.firstName || "") : "";
+			year = (src.getField("date", true) || "").match(/\b(1[5-9]|20)\d\d\b/)?.[0] || "";
+		}
+		let title = this.plain(src.getDisplayTitle().replace(/<\/?[a-z]+[^>]*>/gi, "").replace(/\.pdf$/i, ""));
+		let short = cut([who, year, title].filter(Boolean).join(" "), 60) || "Paper";
+		if (this.pref("collectionInTitle")) {
+			let where = src.getCollections().map(id => this.collectionPath(id)).filter(Boolean).sort();
+			if (where.length) short = `${cut(where[0], 60)} - ${short}`;
+		}
+		return `${short} zk${att.key}.pdf`;
+	},
+
+	// ---- sending --------------------------------------------------------------------------
+
+	/** Right-click > Send to Kindle. */
+	async sendItems(items) {
+		if (this.missing()) {
+			this.popup(`Please add ${this.missing()} first.`);
+			this.openSettings();
+			return;
+		}
+		let papers = new Map(), without = 0;
+		for (let item of await this._withData(items.map(i => i.id))) {
+			let att = this.canSend(item) && this.pdfOf(item);
+			if (att) papers.set(att.key, att);
+			else if (item.isRegularItem()) without++;
+		}
+		// A second click while a paper is still being sent is not a wish for two copies.
+		papers = [...papers.values()].filter(a => !this._onTheirWay.has(a.key));
+		if (!papers.length || (papers.length > MANY && !this._confirm(`Send ${papers.length} papers to your Kindle?`))) return;
+
+		for (let att of papers) this._onTheirWay.add(att.key);
+		let count = n => n == 1 ? "1 paper" : `${n} papers`;
+		let window = this.popup(`Sending ${count(papers.length)}…`, 0), text;
+		try {
+			let before = this._sending;
+			this._sending = (async () => {
+				await before;
+				return this._send(papers);
+			})();
+			let { sent, problems } = await this._sending;
+			text = sent == papers.length ? `${count(sent)} sent to your Kindle.` : [`${sent} of ${count(papers.length)} sent.`, ...problems.slice(0, 3)].join(" ");
+			if (problems.length > 3) text += " The rest is in Settings > KindleBridge.";
+			if (without) text += ` Skipped ${count(without)} without a PDF.`;
+		}
+		finally {
+			for (let att of papers) this._onTheirWay.delete(att.key);
+			window?.close();
+		}
+		this.popup(text, text.length > 80 ? 20 : 9);
+	},
+
+	_confirm(text) {
+		return Services.prompt.confirm(Zotero.getMainWindow(), "KindleBridge", text);
+	},
+
+	/** Never throws. One bad paper doesn't stop the others; trouble with the mail service does. */
+	async _send(papers) {
+		let sent = 0, problems = [], account;
+		let problem = (text) => {
+			problems.push(text);
+			this.say(text);
+		};
+		try {
+			account = await this.fullAccount();
+		}
+		catch (e) {
+			Zotero.logError(e);
+			problem("Zotero can't read the saved app password. Please save it again in Settings > KindleBridge.");
+			return { sent, problems };
+		}
+		for (let att of papers) {
+			if (this.stopped) break;
+			let name = this.kindleName(att);
+			try {
+				if (await this._sendOne(att, name, account)) sent++;
+				else problem(`${name} is too big to email, so it is in "Kindle Inbox" in your cloud drive. Import it on the Kindle.`);
+			}
+			catch (e) {
+				Zotero.logError(e);
+				if (e.unsure) problem(`${name} may not have arrived: ${e.message}. Check your Kindle, and send it again if it isn't there.`);
+				else problem(`Could not send ${name}: ${e.message}.`);
+				if (e instanceof KindleBridgeMail.MailError && e.kind != "paper") break;
+			}
+		}
+		return { sent, problems };
+	},
+
+	/** True if it was emailed, false if it was put in the cloud drive. */
+	async _sendOne(att, name, account) {
+		let state = this.state, key = att.key, before = state.sent[key];
+		let path = await att.getFilePathAsync();
+		if (!path) throw new Problem("the PDF is not on this computer. Open it in Zotero once to download it");
+		let why = await this.unusable(att, path);
+		if (why) throw new Problem(why);
+		let bytes = await IOUtils.read(path);
+		this._words.delete(key);                     // the PDF may have changed since the last time
+		// A fresh record, so that notes on this new copy are added next to earlier ones and don't replace them.
+		let record = {
+			name, when: Date.now(), parent: att.parentItemKey || null,
+			original: await IOUtils.computeHexDigest(path, "sha256")
+		};
+		if (bytes.length > this.pref("emailLimitMB") * 1e6) {
+			let folder = (await this.driveRoots())[0];
+			if (!folder) throw new Problem("it is too big to email, and there is no cloud drive on this computer");
+			let inbox = PathUtils.join(folder, "Kindle Inbox");
+			await IOUtils.makeDirectory(inbox, { ignoreExisting: true });
+			await IOUtils.copy(path, PathUtils.join(inbox, name));
+			state.sent[key] = record;
+			await this.save();
+			return false;
+		}
+		try {
+			await KindleBridgeMail.send(account, {
+				to: this.pref("kindleEmail").trim(), name, bytes,
+				aboutToFinish: async () => {
+					// From here on it may arrive even if the connection breaks, so its notes must find their way back.
+					state.sent[key] = record;
+					await this.save();
+				}
+			});
+		}
+		catch (e) {
+			if (!e.unsure) {
+				if (before) state.sent[key] = before;
+				else delete state.sent[key];
+				await this.save();
+			}
+			throw e;
+		}
+		this.say(`Sent: ${name}`);
+		await this.save();
+		return true;
 	},
 
 	/** Why Amazon would reject this file, or null. Zotero sometimes saves a web page as a PDF. */
@@ -23,232 +208,15 @@ KindleBridge.extend({
 		return null;
 	},
 
-	/** Try a paper that failed again after 10 minutes, then 20, 40 and so on, up to a day. */
-	_failedAgain(key, why) {
-		// A paper that is waiting for something keeps its tag and is tried again.
-		let times = (this.state.failed[key]?.times || 0) + 1;
-		this.state.failed[key] = { times, why, until: Date.now() + Math.min(86400, 300 * 2 ** Math.min(times, 12)) * 1000 };
-	},
-
-	_accountID() {
-		let a = this.account();
-		return [a.user, a.host, a.port, this.pref("kindleEmail"), this.pref("password")].join("|");
-	},
-
-	sentToday() {
-		let today = new Date().toDateString();
-		return Object.values(this.state.sent).filter(e => e.state == "emailed" && new Date(e.when).toDateString() == today).length;
-	},
-
-	async _send({ asked, many, only }) {
-		let state = this.state, papers;
-		if (only) papers = only;
-		else {
-			let tagged = await this.tagged(), keys = new Set(tagged.map(a => a.key));
-			// The tag comes off after sending, so a tag on a sent or failed paper means: send it again.
-			tagged = tagged.filter(a => !state.sent[a.key] || state.sent[a.key].settled);
-			for (let a of tagged) {
-				if (state.failed[a.key]?.final) delete state.failed[a.key];
-			}
-			let added = (await this.added()).filter(a => !keys.has(a.key)
-				&& !state.sent[a.key] && !state.skipped[a.key] && !state.failed[a.key]?.final);
-			papers = [...tagged, ...added];
-			this.waiting = papers.length > HOLD ? papers.length : 0;
-			if (this.waiting && !many) {
-				this.notify(`${papers.length} papers are waiting. To send them all, open Settings > KindleBridge.`);
-				return 0;
-			}
-			for (let key in state.failed) {          // no longer wanted, or gone
-				if (papers.some(a => a.key == key)) continue;
-				let att = state.failed[key].final && await Zotero.Items.getByLibraryAndKeyAsync(Zotero.Libraries.userLibraryID, key);
-				if (att) await this._withData([att.id]);
-				if (!att || ![att, att.parentItem].some(i => i && !i.deleted && i.hasTag(this._resultTag("failed")))) delete state.failed[key];
-			}
-			papers = papers.filter((att) => {
-				let age = Date.now() - Zotero.Date.sqlToDate(att.dateAdded, true).getTime();
-				if (age >= this.pref("waitSeconds") * 1000) return true;
-				// Zotero may still be looking up the details of a paper that was only just added.
-				this._soon(Math.max(5000, this.pref("waitSeconds") * 1000 - age + 1000));
-				return false;
-			});
-		}
-		if (!papers.length) return 0;
-		let missing = this.missing();
-		if (missing) {
-			this.notify(`${papers.length} waiting. Please add ${missing} in Settings > KindleBridge.`);
-			return 1;
-		}
-		if (!asked && state.mail?.until > Date.now() && state.mail.account == this._accountID()) return 0;
-		let account;
-		try {
-			account = await this.fullAccount();
-		}
-		catch (e) {
-			Zotero.logError(e);
-			this.notify("Zotero can't read the saved app password. Please save it again in Settings > KindleBridge.");
-			return 1;
-		}
-		let failed = 0, before = only ? [] : await this._sentBefore();
-		if (!only) this._twins = [];
-		for (let att of papers) {
-			if (this.stopped) break;
-			if (!only && !state.approved[att.key] && !state.sent[att.key]) {
-				let twin = this._twin(att, before);
-				if (twin) {
-					this._twins.push({ att, twin });
-					continue;
-				}
-			}
-			if (!asked && state.failed[att.key]?.until > Date.now()) continue;
-			if (this.sentToday() >= this.pref("dailyLimit")) {
-				this.notify(`${this.pref("dailyLimit")} papers were sent today. The rest goes tomorrow, so that your mail service doesn't block you.`);
-				break;
-			}
-			let name = this.kindleName(att);
-			this.progress = `Sending ${name}`;
-			this._changed();
-			try {
-				await this._sendOne(att, name, account);
-				before.push({ key: att.key, entry: state.sent[att.key], about: this._about(att), parent: att.parentItemKey });
-			}
-			catch (e) {
-				failed++;
-				let kind = e instanceof KindleBridgeMail.MailError ? e.kind : "paper";
-				if (kind == "paper") {               // one bad paper must not hold up the others
-					Zotero.logError(e);
-					if (e.wait) {
-						this._failedAgain(att.key, e.message);
-						await this.save();
-						this.notify(`Could not send ${name} yet: ${e.message}`);
-						continue;
-					}
-					state.failed[att.key] = { final: true, why: e.message };
-					await this.save();
-					await this._mark(att, "failed");
-					let text = `Could not send ${name}: ${e.message}. ${this._howAgain()}`;
-					this.say(text);
-					this.popup(text);
-					continue;
-				}
-				// Asking again and again with a refused password can get a mail account locked.
-				state.mail = {
-					until: Date.now() + (kind == "network" ? 0 : 3600000), account: this._accountID(),
-					since: state.mail?.since || Date.now(), why: e.message
-				};
-				await this.save();
-				if (e.unsure) {
-					state.sent[att.key].told = true;
-					await this._settle(att.key);
-					await this.save();
-					this.notify(`${name} may not have arrived: ${e.message}. Check the Kindle. ${this._howAgain()}`);
-				}
-				else {
-					// Being offline for a while is normal, so only the log hears about it at first.
-					let quiet = !asked && kind == "network" && Date.now() - state.mail.since < 3600000;
-					this.notify(`Could not send ${name}: ${e.message}`, { quiet });
-				}
-				break;
-			}
-			finally {
-				this.progress = "";
-			}
-		}
-		if (!only) this.waiting = 0;
-		return failed;
-	},
-
-	async _sendOne(att, name, account) {
-		let state = this.state, key = att.key, before = state.sent[key];
-		let path = await att.getFilePathAsync();
-		if (!path) throw new Problem("the PDF is not on this computer yet", true);
-		let why = await this.unusable(att, path);
-		if (why) throw new Problem(why);
-		let bytes = await IOUtils.read(path);
-		let record = {
-			...before, name, when: Date.now(), parent: att.parentItemKey || null,
-			original: await IOUtils.computeHexDigest(path, "sha256")
-		};
-		delete record.told;
-		delete record.settled;
-		if (bytes.length > this.pref("emailLimitMB") * 1e6) {
-			let folder = (await this.driveRoots())[0];
-			if (!folder) throw new Problem("it is too big to email, and there is no cloud drive on this computer", true);
-			let inbox = PathUtils.join(folder, "Kindle Inbox");
-			await IOUtils.makeDirectory(inbox, { ignoreExisting: true });
-			await IOUtils.copy(path, PathUtils.join(inbox, name));
-			state.sent[key] = { ...record, state: "in Drive, tap Import on the Kindle" };
-			this.notify(`Too big to email, so tap Import on the Kindle: ${name}`);
-		}
-		else {
-			try {
-				await KindleBridgeMail.send(account, {
-					to: this.pref("kindleEmail").trim(), name, bytes,
-					aboutToFinish: async () => {
-						// From here on we can't know whether it arrives if the connection breaks,
-						// so remember the attempt and never send twice without being asked.
-						state.sent[key] = { ...record, state: UNSURE };
-						await this.save();
-					}
-				});
-			}
-			catch (e) {
-				if (!e.unsure) {
-					if (before) state.sent[key] = before;
-					else delete state.sent[key];
-				}
-				throw e;
-			}
-			state.sent[key] = { ...record, state: "emailed" };
-			this.say(`Sent: ${name}`);
-		}
-		delete state.failed[key];
-		delete state.approved[key];
-		delete state.skipped[key];
-		delete state.mail;
-		this._done = (this._done || 0) + 1;
-		await this.save();
-		try {
-			await this._settle(key);
-			await this.save();
-		}
-		catch (e) {
-			Zotero.logError(e);                  // it was sent, so this must not count as a failure
-		}
-	},
-
-	/** Right-click > Send to Kindle. */
-	async sendItems(items) {
-		let papers = new Map();
-		for (let item of await this._withData(items.map(i => i.id))) {
-			let att = this.canSend(item) && this.firstPDF(item);
-			if (att) papers.set(att.key, att);
-		}
-		papers = [...papers.values()];
-		let again = papers.filter(a => this.state.sent[a.key]);
-		if (again.length && !Services.prompt.confirm(Zotero.getMainWindow(), "KindleBridge",
-			again.length == 1 ? `"${this.state.sent[again[0].key].name}" was sent before. Send it again?`
-				: `${again.length} of these papers were sent before. Send them again?`)) {
-			papers = papers.filter(a => !again.includes(a));
-		}
-		let before = await this._sentBefore(), twins = [];
-		for (let att of papers) {
-			let twin = !again.includes(att) && this._twin(att, before);
-			if (twin) twins.push({ att, twin });
-			else before.push({ key: att.key, entry: { when: Date.now() }, about: this._about(att), parent: att.parentItemKey });
-		}
-		if (twins.length && !this._ask(this._twinQuestion(twins))) papers = papers.filter(a => !twins.some(t => t.att == a));
-		if (!papers.length) return;
-		let failed = await this.sync({ asked: true, only: papers });
-		if (failed === 0) this.popup(papers.length == 1 ? "Sent to your Kindle." : `${papers.length} papers sent to your Kindle.`);
-	},
-
 	async sendTest() {
 		let missing = this.missing();
 		if (missing) throw new Problem(`Please add ${missing} first.`);
 		await KindleBridgeMail.send(await this.fullAccount(), {
 			to: this.pref("kindleEmail").trim(), name: TEST_NAME + ".pdf", bytes: this._testPage()
 		});
+		this.state.tested = true;
 		this.say("Test page sent.");
+		await this.save();
 	},
 
 	_testPage() {

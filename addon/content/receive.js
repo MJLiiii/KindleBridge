@@ -154,6 +154,36 @@ KindleBridge.extend({
 		return file ? IOUtils.computeHexDigest(file, "sha256") : "gone " + key;
 	},
 
+	/** Look for annotated copies now. asked: the person is waiting for an answer. */
+	async receive({ asked = false } = {}) {
+		if (this.stopped || !this.state) return;
+		if (this.receiving) {
+			if (asked) await this.receiving;
+			return;
+		}
+		// Before anything was sent, nothing can come back, so there is no reason to look in someone's cloud drive.
+		if (!this.state.tested && !Object.keys(this.state.sent).length) {
+			if (asked) this.popup("Nothing has been sent to your Kindle yet.");
+			return;
+		}
+		this._filed = 0;
+		this.receiving = this._receive();
+		this._changed();
+		try {
+			let failed = await this.receiving;
+			if (asked && !failed && !this._filed) this.popup("No new annotated copies.");
+			if (asked && failed) this.popup("Something went wrong. See Settings > KindleBridge.");
+		}
+		catch (e) {
+			Zotero.logError(e);
+			this.notify(`Could not look for annotated copies: ${e.message}`);
+		}
+		finally {
+			this.receiving = null;
+			this._changed();
+		}
+	},
+
 	async _receive() {
 		let folders = await this.exportFolders(), state = this.state, failed = 0, files = new Map();
 		for (let folder of folders) {
@@ -214,6 +244,7 @@ KindleBridge.extend({
 				let what = await this._attach(key, copy, sha);
 				Object.assign(entry, { sha, returned: Date.now(), export_time: time / 1000 });
 				await this.save();
+				this._filed++;
 				this.notify(`Annotated copy ${what} in Zotero: ${entry.name}`);
 			}
 			finally {

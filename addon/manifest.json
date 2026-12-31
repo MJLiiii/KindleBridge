@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "KindleBridge",
-  "version": "0.9.1",
-  "description": "Sends papers tagged \"kindle\" to your Kindle by email and files annotated copies back in Zotero.",
+  "version": "0.10.0",
+  "description": "Send papers to your Kindle with a right-click, and get your annotated copies back in Zotero.",
   "author": "MJLiiii",
   "icons": { "48": "content/icon.svg", "96": "content/icon.svg" },
   "applications": {

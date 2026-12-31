@@ -26,13 +26,27 @@ class ZoteroTest(unittest.TestCase):
         shutil.rmtree(RUN + "/home/Library", ignore_errors=True)
         os.makedirs(DRIVE + "/Kindle")
         js(
-            """Zotero.isMac=true; let ids=await Zotero.DB.columnQueryAsync("SELECT itemID FROM items WHERE libraryID=1 AND itemID NOT IN (SELECT itemID FROM itemAttachments WHERE parentItemID IS NOT NULL) AND itemID NOT IN (SELECT itemID FROM itemNotes WHERE parentItemID IS NOT NULL) AND itemID NOT IN (SELECT itemID FROM itemAnnotations)"); await Zotero.Items.erase(ids); for(let c of Zotero.Collections.getByLibrary(1,true)) await c.eraseTx().catch(()=>{});
-        K.state={sent:{},seen:{},failed:{},told:{},noPDF:{},skipped:{},approved:{},log:[]}; K.asked=[]; K.answer=null; K._askReal??=K._ask; K._ask=t=>{K.asked.push(t); return K.answer}; K._words.clear(); K.waiting=0; for (let [k,v] of Object.entries({enabled:true,tag:"kindle",automatic:false,collectionInTitle:true,kindleEmail:"me@kindle.example",smtpUser:"me@example.com",smtpHost:"localhost",smtpPort:MAIL_TLS,folder:"",dailyLimit:400,emailLimitMB:18,waitSeconds:-60})) K.pref(k,v);
-        K.pref("password","secretpass"); K.popups=[]; K.popup=t=>K.popups.push(t); await K.save();""",
-            MAIL_TLS=MAIL_TLS,
+            """
+            Zotero.isMac = true;
+            let ids = await Zotero.DB.columnQueryAsync(`SELECT itemID FROM items WHERE libraryID=1
+                AND itemID NOT IN (SELECT itemID FROM itemAttachments WHERE parentItemID IS NOT NULL)
+                AND itemID NOT IN (SELECT itemID FROM itemAnnotations)`);
+            await Zotero.Items.erase(ids);
+            for (let c of Zotero.Collections.getByLibrary(1, true)) await c.eraseTx().catch(() => {});
+            K.state = { sent: {}, seen: {}, told: {}, log: [], tested: false };
+            K._words.clear();
+            for (let [name, value] of Object.entries({ collectionInTitle: true, kindleEmail: "me@kindle.example", smtpUser: "me@example.com",
+                smtpHost: "localhost", smtpPort: port, folder: "", emailLimitMB: 18, password: "secretpass" })) K.pref(name, value);
+            K.popups = [];
+            K.popup = text => { K.popups.push(text); return { close() {} }; };
+            K.asked = [];
+            K.answer = false;
+            K._confirm = text => { K.asked.push(text); return K.answer; };
+            await K.save();""",
+            port=MAIL_TLS,
         )
 
-    def paper(self, title="Attention <i>Things</i>: Über alles", seed=1, tag="kindle", colls=[], parent=True, name=None):
+    def paper(self, title="Attention <i>Things</i>: Über alles", seed=1, tag=None, colls=[], parent=True, name=None):
         p = RUN + "/p%d.pdf" % seed
         pdf(p, seed)
         return js(
@@ -48,11 +62,18 @@ class ZoteroTest(unittest.TestCase):
     def tags(self, x):
         return js("let i=Zotero.Items.getByLibraryAndKey(1,k); return i.getTags().map(t=>t.tag).sort()", k=x["p"] or x["k"])
 
-    def tag(self, x, t="kindle"):
-        js("let i=Zotero.Items.getByLibraryAndKey(1,k); i.addTag(t); await i.saveTx()", k=x["p"] or x["k"], t=t)
+    def send(self, *papers):
+        """Select these in Zotero and choose Send to Kindle. Returns the last message."""
+        keys = [x["p"] or x["k"] for x in papers]
+        js("await K.sendItems(keys.map(k => Zotero.Items.getByLibraryAndKey(1, k)))", keys=keys)
+        return self.popup()
 
-    def sync(self, **o):
-        return js("return await K.sync(o)", o=o)
+    def popup(self):
+        return js("return K.popups.at(-1)") or ""
+
+    def receive(self):
+        """Look for annotated copies, as the plugin does every five minutes."""
+        js("await K.receive()")
 
     def names(self):
         return [m["name"] for m in smtp()["mails"]]
@@ -73,12 +94,3 @@ class ZoteroTest(unittest.TestCase):
 
     def log(self):
         return " | ".join(x[1] for x in self.state()["log"])
-
-    def nopdf(self, doi="10.1000/x"):
-        return {
-            "k": None,
-            "p": js(
-                'let n=new Zotero.Item("journalArticle"); n.setField("title","A paper without a PDF"); if(doi) n.setField("DOI",doi); n.addTag("kindle"); await n.saveTx(); return n.key',
-                doi=doi,
-            ),
-        }
